@@ -56,11 +56,25 @@ jobs:
       - name: Sync Android assets and permissions
         run: npm run android:sync
 
+      - name: Set up Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Compile debug APK
+        shell: bash
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew --no-daemon assembleDebug
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Gradle failed after 3 attempts"
+              exit 1
+            fi
+            echo "Gradle download failed (possibly Maven HTTP 429). Retry $attempt/2 after cooldown..."
+            sleep $((attempt * 35))
+          done
 
       - name: Verify APK exists
         run: test -s android/app/build/outputs/apk/debug/app-debug.apk
