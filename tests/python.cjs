@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict'),validate=require('../www/js/55-python.js');
+const add={op:'add',name:'A',primitive:'Cube',location:[0,0,0]};assert.equal(validate([add,{op:'transform',name:'A',scale:[2,2,2]}],[]).length,2);assert.throws(()=>validate([add,add],[]));assert.throws(()=>validate([{...add,location:[NaN,0,0]}],[]));assert.throws(()=>validate([{op:'transform',name:'missing'}],[]));console.log('Python bridge validation passed');

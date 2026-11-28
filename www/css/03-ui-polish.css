@@ -1,0 +1,122 @@
+
+/* ===== Unified Blender 4 x Roblox Studio theme (final pass) ===== */
+:root{--bl-bg0:#1a1a1a;--bl-bg1:#232323;--bl-bg2:#2b2b2b;--bl-bg3:#383838;--bl-bg4:#454545;--bl-ln:#0f0f0f;--bl-tx:#e4e4e4;--bl-tx2:#a6a6a6;--bl-sel:#4772b3;--bl-sel2:#5a86c8;--rb-blue:#0d99ff;--acc:#e8873a;--og:#4772b3}
+html,body{background:#1a1a1a;-webkit-tap-highlight-color:transparent;font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+#hdr,#rib,#hud,#bottom,#tools,#dock,#dockL,#outl,#props,#output,#tl,#menu,#anim,.fw,#toast,#mvp{-webkit-user-select:none;user-select:none}
+input,select,textarea{font-family:inherit}
+/* global thin scrollbars */
+*{scrollbar-width:thin;scrollbar-color:#505050 transparent}
+::-webkit-scrollbar{width:calc(9px*var(--ui));height:calc(9px*var(--ui))}::-webkit-scrollbar-thumb{background:#4a4a4a;border-radius:calc(5px*var(--ui))}::-webkit-scrollbar-thumb:hover{background:#5f5f5f}::-webkit-scrollbar-track{background:transparent}
+
+/* top menu bar: Blender-style hover + open */
+#hdr{background:#181818!important;border-bottom:1px solid #000!important}
+#hdr>.mn{transition:background .12s,color .12s;position:relative}
+#hdr>.mn:hover{background:#2f2f2f!important;color:#fff!important}
+#hdr>.mn.open,#hdr>.mn:active{background:var(--bl-sel)!important;color:#fff!important}
+
+/* ribbon: flat Roblox tool buttons */
+#rib{background:linear-gradient(#303030,#292929)!important;border-bottom:1px solid #000!important;box-shadow:0 calc(2px*var(--ui)) calc(6px*var(--ui)) rgba(0,0,0,.35)}
+#rib .rg{border-right:1px solid #1c1c1c!important;box-shadow:1px 0 0 rgba(255,255,255,.04)}
+#rib .rgl{color:#8f8f8f!important;background:rgba(0,0,0,.14);font-size:calc(9.5px*var(--ui))!important;text-transform:none}
+#rib .rb{transition:background .12s,color .12s}
+#rib .rb:hover{background:#3b3b3b!important}
+#rib .rb:active{background:#4a4a4a!important;transform:none}
+#rib .rb.on{background:#34506f!important;box-shadow:inset 0 calc(-2px*var(--ui)) 0 var(--rb-blue)}
+#rib .rb.on .ic{color:#7cc4ff!important}
+
+/* left toolbar: flat, blue active with left bar (Blender/Roblox) */
+#tools{background:#212121!important;border-right:1px solid #000!important;box-shadow:none!important}
+#tools div{border-radius:calc(4px*var(--ui))!important;color:#c9c9c9!important;position:relative;transition:background .12s,color .12s}
+#tools div:hover{background:#353535!important}
+#tools div.on{background:var(--bl-sel)!important;color:#fff!important;box-shadow:none!important}
+#tools div.on::before{content:"";position:absolute;left:calc(-6px*var(--ui));top:calc(6px*var(--ui));bottom:calc(6px*var(--ui));width:calc(3px*var(--ui));border-radius:0 calc(3px*var(--ui)) calc(3px*var(--ui)) 0;background:#fff;opacity:.9}
+#tools div::after{font-weight:500!important;font-size:calc(10px*var(--ui))!important}
+
+/* panels (Explorer / Properties): consistent headers */
+#outl>.dh,#pmain>.dh,#pname,#output .dh{background:#1f1f1f!important;border-bottom:1px solid #000!important;color:#e6e6e6}
+#dock,#dockL{background:#232323!important;border-color:#000!important;box-shadow:calc(-2px*var(--ui)) 0 calc(10px*var(--ui)) rgba(0,0,0,.35)!important}
+#props .pp>.ph{background:#2e2e2e!important;border-top:1px solid #3a3a3a!important;border-bottom:1px solid #151515!important;cursor:pointer}
+#props .pp>.ph:hover{background:#353535!important}
+#props .pp>.ph .ic{transition:transform .15s}#props .pp.c>.ph .ic{transform:rotate(-90deg)}
+#props .fr>label{background:#272727!important;color:#bdbdbd!important}
+#props .fr:hover>label{color:#fff!important}
+#props .fr>input:not([type=checkbox]):hover,#props .fr>select:hover{background:#2a2a2a!important}
+#props .fr>input:not([type=checkbox]):focus,#props .fr>select:focus{outline:1px solid var(--rb-blue)!important}
+#props input[type=checkbox]:checked{background:var(--bl-sel)!important;border-color:var(--bl-sel)!important}
+#tree .row.sel{background:#2563a8!important}
+#tree .row:hover:not(.sel){background:#303030!important}
+
+/* property tab icons (Blender properties editor) */
+#ptabs{background:#1c1c1c!important;border-right:1px solid #000!important;gap:calc(2px*var(--ui))}
+#ptabs div{border-radius:calc(4px*var(--ui))!important;color:#9c9c9c!important;position:relative}
+#ptabs div:hover{background:#2e2e2e!important;color:#fff!important}
+#ptabs div.on{background:#3a3a3a!important;color:#fff!important;box-shadow:none!important}
+#ptabs div.on::before{content:"";position:absolute;left:0;top:calc(6px*var(--ui));bottom:calc(6px*var(--ui));width:calc(2px*var(--ui));background:var(--acc)}
+#ptabs div.on .ic{color:var(--acc)}
+
+/* generic buttons / inputs */
+.wbtn{background:#3a3a3a!important;border:1px solid #151515!important;border-radius:calc(5px*var(--ui))!important;color:#e6e6e6!important}
+.wbtn:hover{background:#464646!important}.wbtn:active{background:var(--bl-sel)!important;color:#fff!important}
+#pph .wbtn.rbig{background:var(--bl-sel)!important}#pph .wbtn.rbig:hover{background:var(--bl-sel2)!important}
+select{background-image:none}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:1px solid var(--rb-blue);outline-offset:-1px}
+input[type=range]{accent-color:var(--bl-sel)}
+input[type=checkbox]{accent-color:var(--bl-sel)}
+
+/* popup menus: Blender context-menu look */
+#menu{background:#242424!important;border:1px solid #000!important;border-radius:calc(6px*var(--ui))!important;box-shadow:0 calc(8px*var(--ui)) calc(24px*var(--ui)) rgba(0,0,0,.65)!important;padding:calc(5px*var(--ui))!important;color:#e4e4e4!important}
+#menu div{border-radius:calc(4px*var(--ui));padding:calc(8px*var(--ui)) calc(12px*var(--ui))}
+#menu div:hover,#menu div:active{background:var(--bl-sel)!important;color:#fff!important}
+#menu i{background:#3a3a3a!important;margin:calc(5px*var(--ui)) calc(2px*var(--ui))!important}
+
+/* floating windows (Roblox widgets) */
+.fw{background:#232323!important;border:1px solid #000!important;border-radius:calc(6px*var(--ui))!important;box-shadow:0 calc(10px*var(--ui)) calc(30px*var(--ui)) rgba(0,0,0,.6)!important}
+.fw>.wm-dk{background:transparent!important;color:#bbb!important}.fw>.wm-dk:hover{background:#3a3a3a!important;color:#fff!important}
+
+/* resize grips: visible on hover and while dragging */
+.rz{opacity:.55;transition:opacity .15s}.rz:hover,.rz:active{opacity:1}
+.rz::after{background:#777!important;border-radius:calc(3px*var(--ui))!important}.rz:hover::after,.rz:active::after{background:var(--rb-blue)!important}
+#outrz:hover::after{background:var(--rb-blue)}
+
+/* output console */
+#output{background:#1c1c1c!important}
+#log{background:#1c1c1c!important}
+#log div{border-bottom:1px solid rgba(255,255,255,.03)}
+#log div.error{background:rgba(255,80,70,.09);border-left-color:#ff5046;color:#ffb4ae}
+
+/* bottom bar: flat status/playback bar */
+#bottom{background:#1d1d1d!important;border:0!important;border-top:1px solid #000!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#bottom .pb{border-radius:calc(4px*var(--ui))!important;color:#d0d0d0}#bottom .pb:hover{background:#333}#bottom .pb:active{background:var(--bl-sel)!important;color:#fff}
+#bottom input#frame{background:#3a3a3a;border:1px solid #111;border-radius:calc(4px*var(--ui));color:#fff;text-align:center;width:calc(48px*var(--ui));height:calc(22px*var(--ui));font:calc(12px*var(--ui)) ui-monospace,Menlo,monospace}
+#bottom #bOut{background:#333;color:#e4e4e4;border:1px solid #111;border-radius:calc(4px*var(--ui));padding:0 calc(10px*var(--ui));height:calc(24px*var(--ui));display:flex;align-items:center;gap:calc(4px*var(--ui));font-size:calc(12px*var(--ui))}
+#bottom #bOut:hover{background:#404040}
+#bstat{margin-left:auto;margin-right:calc(6px*var(--ui));font:calc(11px*var(--ui)) ui-monospace,Menlo,Consolas,monospace;color:#8d8d8d;white-space:nowrap;pointer-events:none}
+#bstat b{color:#cfcfcf;font-weight:600}
+@media (max-width:640px){#bstat{display:none!important}}
+
+/* timeline + animator */
+#tl{background:#1b1b1b!important;border-top:1px solid #000!important}
+#tl b{background:#4d86e0!important;box-shadow:0 0 calc(6px*var(--ui)) rgba(77,134,224,.7)!important}
+#anim{background:#1f1f1f!important;border:1px solid #000!important;border-radius:calc(6px*var(--ui)) calc(6px*var(--ui)) 0 0!important}
+#ah{background:#2a2a2a!important;border-bottom:1px solid #000!important}
+#ah .ab{background:#3a3a3a!important;border:1px solid #151515!important;border-radius:calc(4px*var(--ui))!important}
+#ah .ab:hover{background:#464646!important}#ah .ab.on{background:var(--bl-sel)!important}
+
+/* toast + move panel */
+#toast{background:#262626!important;border:1px solid #000!important;border-radius:calc(6px*var(--ui))!important;box-shadow:0 calc(6px*var(--ui)) calc(18px*var(--ui)) rgba(0,0,0,.55)!important;color:#eee}
+#mvp{background:#242424!important;border:1px solid #000!important;border-radius:calc(6px*var(--ui))!important;box-shadow:0 calc(8px*var(--ui)) calc(24px*var(--ui)) rgba(0,0,0,.6)!important}
+#mvp .t{background:#2e2e2e!important;color:#e6e6e6!important;border-bottom:1px solid #000!important}
+#mvp .seg{background:#1a1a1a!important;border-radius:calc(5px*var(--ui))!important;padding:calc(2px*var(--ui))!important}
+#mvp .seg span{border-radius:calc(4px*var(--ui))!important}#mvp .seg span.on{background:var(--bl-sel)!important;box-shadow:none!important}
+#mvp input{background:#3a3a3a!important;border:1px solid #111!important;border-radius:calc(4px*var(--ui))!important;color:#fff!important}
+
+/* viewport overlay text (Blender "User Perspective") */
+#info{font:500 calc(12px*var(--ui)) Inter,system-ui,sans-serif!important;color:#d8d8d8!important;text-shadow:0 1px calc(2px*var(--ui)) #000,0 0 calc(6px*var(--ui)) rgba(0,0,0,.6)}
+#info div:first-child{font-weight:600;font-size:calc(13px*var(--ui))}
+#gizmo,#navb>*{filter:drop-shadow(0 1px calc(3px*var(--ui)) rgba(0,0,0,.5))}
+#navb>*{background:rgba(30,30,30,.7)!important;border-radius:50%!important}
+#navb>*:hover,#navb>*:active{background:rgba(71,114,179,.85)!important}
+
+/* touch: bigger targets on phones */
+@media (pointer:coarse){#rib .rb{min-width:calc(52px*var(--ui))}#props .fr{min-height:calc(38px*var(--ui))!important}#props .fr>input:not([type=checkbox]),#props .fr>select{min-height:calc(38px*var(--ui))!important}#tree .row{height:calc(38px*var(--ui))!important}#menu div{padding:calc(11px*var(--ui)) calc(14px*var(--ui))}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

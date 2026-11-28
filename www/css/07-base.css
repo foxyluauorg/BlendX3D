@@ -1,0 +1,4 @@
+
+/* Add Mesh popup: room for more primitives */
+#addp{max-height:calc(100vh - calc(150px*var(--ui)));overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#addp .ag div{overflow:hidden;word-break:break-word;font-size:calc(10.5px*var(--ui));padding:0 calc(2px*var(--ui))}

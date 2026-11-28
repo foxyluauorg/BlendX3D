@@ -1,0 +1,4 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const el=()=>({style:{},children:[],attrs:{},append(...x){this.children.push(...x)},setAttribute(k,v){this.attrs[k]=v}});const quick=el(),calls=[],s={target:{set(...x){calls.push(x)}}};let key;
+vm.runInNewContext(fs.readFileSync('www/js/96-mobile-views.js','utf8'),{document:{getElementById:()=>quick,createElement:el,addEventListener(k,f){key=f}},BX:{s,snapView:n=>calls.push(n),frameSel:()=>calls.push('frame')},selObj:{},toast:()=>assert.fail('unexpected error')});
+const [toggle,panel]=quick.children;assert(panel.hidden);for(let i=0;i<8;i++){toggle.onclick();assert(!panel.hidden);panel.children[i].onclick();assert(panel.hidden)}assert.deepEqual(calls,['front','back','left','right','top','bottom','frame',[0,0,0]]);assert.equal(s.r,11.3);toggle.onclick();key({key:'Escape'});assert(panel.hidden);console.log('mobile views passed');

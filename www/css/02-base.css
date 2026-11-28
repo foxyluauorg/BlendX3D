@@ -1,0 +1,21 @@
+
+/* Output properties tab */
+#pph .opn{border-bottom:1px solid #0d0d0d}
+#pph .oph{display:flex;align-items:center;gap:calc(6px*var(--ui));padding:0 calc(10px*var(--ui));min-height:calc(34px*var(--ui));background:#2b2b2b;color:#e6e6e6;font:600 calc(12.5px*var(--ui)) Inter,system-ui,sans-serif;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+#pph .oph:hover{background:#333}
+#pph .oph svg{width:calc(14px*var(--ui));height:calc(14px*var(--ui));flex:none;transition:transform .15s;color:#9b9b9b}
+#pph .oph.on svg{transform:rotate(90deg)}
+#pph .opb{padding:calc(6px*var(--ui)) 0 calc(8px*var(--ui));background:#1f1f1f}
+#pph .opb .fr{border-bottom:0!important;padding:1px calc(8px*var(--ui)) 1px calc(6px*var(--ui))!important;min-height:calc(30px*var(--ui))}
+#pph .opb .fr>label{color:#a9a9a9;font-size:calc(12.5px*var(--ui))}
+#pph .opb .fr input:not([type=range]),#pph .opb .fr select{background:#3a3a3a!important;border:1px solid #1a1a1a!important;border-radius:calc(5px*var(--ui))!important;padding:calc(6px*var(--ui)) calc(8px*var(--ui))!important;font-size:calc(13px*var(--ui))!important}
+#pph .opb .fr input:not([type=range]):focus,#pph .opb .fr select:focus{outline:1px solid var(--acc);background:#444!important}
+#pph .opb input[type=range]{flex:1;min-width:0;accent-color:#4772b3}
+#pph .pv{min-width:calc(42px*var(--ui));text-align:right;font:calc(12.5px*var(--ui)) ui-monospace,Menlo,monospace;color:#fff;padding-right:calc(6px*var(--ui))}
+#pph .sg{display:flex;flex:1;min-width:0;gap:1px}
+#pph .sg button{flex:1;border:1px solid #1a1a1a;background:#3a3a3a;color:#cfcfcf;padding:calc(7px*var(--ui)) calc(4px*var(--ui));font:600 calc(12px*var(--ui)) Inter,system-ui,sans-serif;text-transform:uppercase;min-width:0}
+#pph .sg button:first-child{border-radius:calc(5px*var(--ui)) 0 0 calc(5px*var(--ui))}#pph .sg button:last-child{border-radius:0 calc(5px*var(--ui)) calc(5px*var(--ui)) 0}#pph .sg button:only-child{border-radius:calc(5px*var(--ui))}
+#pph .sg button.on{background:#4772b3;color:#fff}
+#pph .wbtn.rbig{display:block;width:calc(100% - calc(16px*var(--ui)));margin:calc(8px*var(--ui));padding:calc(10px*var(--ui));background:#4772b3;border:0;color:#fff;border-radius:calc(6px*var(--ui))}
+#pph .wbtn.rbig:active{background:var(--acc)}
+#pph .opb .ck{padding:calc(4px*var(--ui)) calc(10px*var(--ui));font-size:calc(12.5px*var(--ui))}

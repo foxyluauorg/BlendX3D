@@ -1,0 +1,9 @@
+
+/* Explorer + Properties dock runs all the way down to the bottom edge */
+@media (orientation:landscape){
+  body.dock #dock{bottom:0!important;right:0!important;border-radius:calc(16px*var(--ui)) 0 0 0!important;border-right:0!important;border-bottom:0!important}
+  body.dock #dockL{bottom:0!important;border-radius:calc(16px*var(--ui)) calc(16px*var(--ui)) 0 0!important;border-bottom:0!important}
+  body.dock #bottom{right:calc(var(--dockw) + calc(8px*var(--ui)))!important}
+  body.dock #tl{right:var(--dockw)}
+  body:has(#dockL:not(.empty)) #bottom{left:calc(min(46vw,calc(270px*var(--ui))) + calc(88px*var(--ui)))!important}
+}

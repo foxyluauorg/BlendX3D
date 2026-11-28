@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict');const {clean}=require('../www/js/65-topology.js');const r=clean([0,0,0,1,0,0,0,1,0,0,0,0],[0,1,2,3,1,2,0,0,1]);assert.equal(r.merged,1);assert.equal(r.removed,2);assert.equal(r.boundary,3);assert.equal(r.nonmanifold,0);assert.throws(()=>clean([0,0,0],[0,1,2]));console.log('topology passed');

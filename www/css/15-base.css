@@ -1,0 +1,4 @@
+
+/* joystick rests in the bottom-left corner like game controls (still floats to where you touch) */
+html body #joy{bottom:calc(var(--sb) + 22px*var(--ui))}
+html body #joyzone{bottom:0;height:60%}

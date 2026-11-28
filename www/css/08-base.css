@@ -1,0 +1,6 @@
+
+/* Render button moved from bottom-right into the top menu bar */
+#hdr>#rbtn{position:static!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:calc(6px*var(--ui))!important;flex:none;width:auto!important;height:calc(22px*var(--ui))!important;margin:calc(3px*var(--ui)) calc(8px*var(--ui)) calc(3px*var(--ui)) auto!important;padding:0 calc(12px*var(--ui))!important;border-radius:calc(6px*var(--ui))!important;background:var(--og,linear-gradient(#ff8a3a,#e8650f))!important;color:#fff!important;font:700 calc(11px*var(--ui)) Inter,system-ui,sans-serif!important;text-transform:uppercase;letter-spacing:.05em;box-shadow:0 1px calc(6px*var(--ui)) rgba(232,101,15,.4)!important;border:0!important;z-index:auto;cursor:pointer}
+#hdr>#rbtn .ic{width:calc(14px*var(--ui))!important;height:calc(14px*var(--ui))!important;stroke:#fff}
+#hdr>#rbtn:active{filter:brightness(.85);transform:none!important}
+@media (orientation:landscape){#bottom{right:calc(6px*var(--ui))!important}}

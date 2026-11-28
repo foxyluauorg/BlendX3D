@@ -1,0 +1,4 @@
+
+/* second button row removed: everything below the menu line moves up */
+:root{--tb:calc(var(--st) + calc(28px*var(--ui)))!important}
+#rib{display:none!important}

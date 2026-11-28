@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict');const {sample}=require('../www/js/59-morph.js');assert.equal(sample({},1),null);assert.equal(sample({1:0,11:1},6),.5);assert.equal(sample({1:0,11:1},20),1);assert.equal(sample({1:0,11:1},0),0);console.log('Morph interpolation passed');

@@ -1,0 +1,1 @@
+document.querySelectorAll(".bxseg b").forEach(function(b){b.addEventListener("click",function(){b.parentNode.querySelectorAll("b").forEach(function(x){x.classList.remove("on")});b.classList.add("on")})})

@@ -1,0 +1,1 @@
+const a=require('node:assert/strict'),{moveKey}=require('../www/js/76-shape-sheet.js');const k={0:0,10:1};a.deepEqual(moveKey(k,10,20),{0:0,20:1});a.deepEqual(k,{0:0,10:1});a.deepEqual(moveKey(k,10,10),k);for(const f of [-1,0,1.5,1000001,NaN])a.throws(()=>moveKey(k,10,f));a.throws(()=>moveKey(k,5,20));console.log('Shape sheet passed');

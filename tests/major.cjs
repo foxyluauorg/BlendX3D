@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict'),{bezier,retime,planar}=require('../www/js/71-major.js');assert.deepEqual(bezier([[0,0,0],[1,0,0],[2,0,0],[3,0,0]],2),[[0,0,0],[1.5,0,0],[3,0,0]]);assert.deepEqual(retime({1:[1],2:[2]},2,1),{3:[1],5:[2]});assert.throws(()=>retime({1:[1],2:[2]},.1,1));assert.deepEqual(planar([0,0,0,2,3,4],0,2),[0,0,1,1]);console.log('major tests passed');

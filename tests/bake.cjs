@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict');const {frames}=require('../www/js/62-bake.js');assert.deepEqual(frames(1,8,3),[1,4,7,8]);assert.throws(()=>frames(1,1000,1));assert.throws(()=>frames(1,3,0));console.log('Bake range tests passed');

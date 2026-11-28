@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict');const {sourceFrame,blend}=require('../www/js/61-nla.js');const c={enabled:true,start:10,end:30,from:1,to:5,speed:1,loop:true};assert.equal(sourceFrame(c,9),null);assert.equal(sourceFrame(c,15),1);assert.equal(sourceFrame({...c,loop:false},20),5);assert.deepEqual(blend([0,2],[2,4],.5),[1,3]);console.log('NLA timing tests passed');

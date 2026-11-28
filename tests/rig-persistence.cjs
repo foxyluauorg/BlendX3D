@@ -1,0 +1,4 @@
+const assert=require('node:assert/strict'),{clean,capture,apply}=require('../www/js/80-rig-persistence.js');
+class V{fromArray(a){this.a=a.slice();return this}toArray(){return this.a.slice()}}
+const d={rest:[[0,0,0],[1,0,0],[0,1,0]],faces:[[0,1,2]],bones:[{n:'root',p:-1,h:[0,0,0],t:[0,1,0],q:[0,0,0,1]}],weights:[{0:1},{0:1},{}],keys:[[12,[[0,0,1,0]]]],show:false};
+const o={geometry:{},userData:{}},calls=[];apply(o,d,{Vector3:V,Quaternion:V},{build:()=>calls.push('build'),pose:()=>calls.push('pose')});assert.deepEqual(calls,['build','pose']);assert.deepEqual(clean(capture(o)),clean(d));assert.notEqual(o.userData.M.V[0],o.userData.R.rest[0]);for(const change of [{faces:[[0,1,3]]},{bones:[{...d.bones[0],p:0}]},{keys:[...d.keys,...d.keys]},{weights:[{9:1}]},{keys:[[1,[[0,0,0,0]]]]}])assert.throws(()=>clean({...d,...change}));console.log('rig persistence passed');

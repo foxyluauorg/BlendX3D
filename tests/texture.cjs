@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict');const {samples}=require('../www/js/64-texture-paint.js');assert.deepEqual(samples(0,0,0,0,10),[[0,0]]);const a=samples(0,0,30,0,9);assert.equal(a.length,10);assert.deepEqual(a.at(-1),[30,0]);console.log('Texture stroke sampling passed');

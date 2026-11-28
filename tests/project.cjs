@@ -1,0 +1,1 @@
+const assert=require('node:assert/strict'),{nearest}=require('../www/js/69-project.js');const a=[0,0,0],b=[2,0,0],c=[0,2,0];assert.deepEqual(nearest([.5,.5,3],a,b,c),[.5,.5,0]);assert.deepEqual(nearest([3,0,0],a,b,c),b);assert.deepEqual(nearest([2,2,0],a,b,c),[1,1,0]);assert.deepEqual(nearest([1,1,0],a,a,a),a);console.log('projection passed');

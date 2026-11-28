@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict'),A=require('../www/js/50-animation-core.js');
+const k={1:[0,0,0,0,0,0,1,1,1,1],11:[10,0,0,0,0,0,1,1,1,1]};assert.equal(A.sample(k,[1,11],6,0),5);k[1][9]=2;assert.equal(A.sample(k,[1,11],6,0),0);assert.equal(A.sample(k,[1,11],11,0),10);k[1][9]=99;assert.equal(A.sample(k,[1,11],6,0),5);assert.equal(A.clean(k)[1][9],1);assert.equal(Object.keys(A.clean({bad:[1],0:k[1],1:k[1]})).length,1);assert.equal(A.canMove({x:k},[{n:'x',f:1}],10),false);assert.equal(A.canMove({x:k},[{n:'x',f:1}],2),true);console.log('Animation tests passed');
