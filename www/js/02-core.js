@@ -1233,7 +1233,7 @@ const BXAPI={
  let sv={};try{sv=JSON.parse(localStorage.getItem("bx_ai")||"{}")}catch(e){}
  ai.url=sv.url||ai.url;ai.tok=sv.tok||"";
  const m=document.createElement("div");m.id="aip";
- m.innerHTML='<div class="ah"><span>'+ic("plug")+'AI / MCP Connect</span><u id="aix">'+ic("x")+'</u></div><p>Let Claude, ChatGPT, Cursor or any MCP client build in this editor. Run the server in Termux (setup below), keep Termux open, then tap <b>Auto-detect Termux URL</b>.</p><button id="aidet" type="button">Auto-detect Termux URL</button><label>Server URL</label><input id="aiurl" autocomplete="off" spellcheck="false" inputmode="url"><label>Token (optional)</label><input id="aitok" type="password" autocomplete="off"><div class="ar"><i id="aidot"></i><span id="aist">Disconnected</span></div><button id="aibtn">Connect</button><details id="aisetup"><summary>Termux setup (first time)</summary><pre id="aicmd"></pre><button id="aicopy" type="button">Copy setup commands</button><small>Start again later:<br><code>cd ~/BlendX3D &amp;&amp; ./start-blendx3d-mcp.sh</code></small></details><div id="ailog"></div>';
+ m.innerHTML='<div class="ah"><span>'+ic("plug")+'AI / MCP Connect</span><u id="aix">'+ic("x")+'</u></div><p>This editor requires the <b>BlendX3D bridge server</b> in Termux. A generic MCP status-only server cannot control the editor. Run <code>server.js</code> from the BlendX3D repository and enter the HTTPS tunnel URL and token.</p><button id="aidet" type="button">Auto-detect Termux URL</button><label>Server URL</label><input id="aiurl" autocomplete="off" spellcheck="false" inputmode="url"><label>Token (optional)</label><input id="aitok" type="password" autocomplete="off"><div class="ar"><i id="aidot"></i><span id="aist">Disconnected</span></div><button id="aibtn">Connect</button><details id="aisetup"><summary>Termux setup (first time)</summary><pre id="aicmd"></pre><button id="aicopy" type="button">Copy setup commands</button><small>Start again later:<br><code>cd ~/BlendX3D &amp;&amp; ./start-blendx3d-mcp.sh</code></small></details><div id="ailog"></div>';
  document.body.appendChild(m);
  const hb=document.createElement("div");hb.className="act";hb.title="AI / MCP";hb.innerHTML=ic("plug")+'<b class="pd"></b>';
  const acts=$("hdr").querySelectorAll(".act");$("hdr").insertBefore(hb,acts[acts.length-1]);
@@ -1249,6 +1249,8 @@ const BXAPI={
        ai.ac=new AbortController();
        const r=await fetch(ai.url+"/bridge/poll",{headers:hdrs(),signal:ai.ac.signal});
        if(r.status===401){st("err","Wrong token");ai.on=false;save();return}
+       if(r.status===404){st("err","Bridge not found (404). Run BlendX3D server.js, not generic server.mjs");await new Promise(r=>setTimeout(r,4000));continue}
+       if(!r.ok&&r.status!==204)throw new Error("Bridge HTTP "+r.status);
        st("live","Connected - waiting for AI");
        if(r.status===200){
          const job=await r.json();let out;
@@ -1257,16 +1259,16 @@ const BXAPI={
          alog((out.ok?"":"FAILED ")+job.cmd);
          await fetch(ai.url+"/bridge/result",{method:"POST",headers:{...hdrs(),"content-type":"application/json"},body:JSON.stringify(out)});
        }
-     }catch(e){if(!ai.on||ai.gen!==gen)return;st("wait","Can't reach server - retrying");await new Promise(r=>setTimeout(r,2000))}
+     }catch(e){if(!ai.on||ai.gen!==gen)return;st("wait","Connection failed: "+(e&&e.message||"network error")+" - retrying");await new Promise(r=>setTimeout(r,2000))}
    }
  }
- function connect(){ai.url=$("aiurl").value.trim().replace(/\/+$/,"");ai.tok=$("aitok").value.trim();ai.on=true;ai.gen++;save();st("wait","Connecting...");loop(ai.gen)}
+ function connect(){ai.url=$("aiurl").value.trim().replace(/\/+$/,"").replace(/\/(?:mcp|bridge\/poll)$/i,"");$("aiurl").value=ai.url;ai.tok=$("aitok").value.trim();if(!/^https?:\/\//i.test(ai.url)){st("err","Enter a full http(s) server URL");return}ai.on=true;ai.gen++;save();st("wait","Connecting...");loop(ai.gen)}
  function disconnect(){ai.on=false;ai.gen++;if(ai.ac)ai.ac.abort();save();st("","Disconnected")}
  $("aibtn").onclick=()=>ai.on?disconnect():connect();
- const CMD="pkg update -y && pkg upgrade -y\npkg install -y git nodejs-lts curl cloudflared openssl\ngit clone https://github.com/yfamily426-art/BlendX3D.git\ncd BlendX3D\nchmod +x start-blendx3d-mcp.sh\n./start-blendx3d-mcp.sh";
+ const CMD="pkg update -y && pkg upgrade -y\npkg install -y git nodejs curl cloudflared openssl\ngit clone https://github.com/foxyluauorg/BlendX3D.git\ncd BlendX3D\nchmod +x start-blendx3d-mcp.sh\n./start-blendx3d-mcp.sh";
  $("aicmd").textContent=CMD;
  $("aicopy").onclick=async()=>{try{await navigator.clipboard.writeText(CMD);$("aicopy").textContent="Copied - paste into Termux"}catch(e){$("aicopy").textContent="Select the text above and copy";const r=document.createRange();r.selectNodeContents($("aicmd"));const q=getSelection();q.removeAllRanges();q.addRange(r)}setTimeout(()=>$("aicopy").textContent="Copy setup commands",2500)};
- const alive=async base=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),1800);try{await fetch(base+"/",{mode:"no-cors",cache:"no-store",signal:c.signal});clearTimeout(t);return true}catch(e){clearTimeout(t);return false}};
+ const alive=async base=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);try{const r=await fetch(base+"/health",{cache:"no-store",signal:c.signal});if(!r.ok)return false;const data=await r.json();return data&&data.name==="blendx3d-mcp"}catch(e){return false}finally{clearTimeout(t)}};
  async function detect(){
    const b=$("aidet");b.disabled=true;b.textContent="Detecting...";st("wait","Looking for the Termux server...");
    try{
