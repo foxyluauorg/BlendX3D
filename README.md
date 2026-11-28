@@ -196,3 +196,24 @@ Optional viewport focus mode hides desktop panels without changing project data.
 
 ### Alpha 28
 Mobile view presets: six axis views, frame selected and reset view via Quick Tools area. Tested with simulated UI; Android device validation pending.
+
+## Alpha 29 — Termux MCP bridge connection fix
+
+BlendX3D **AI / MCP Connect** is an editor bridge, not a generic MCP client. The editor long-polls `GET /bridge/poll` and posts `POST /bridge/result`, while Claude and other MCP clients call `POST /mcp`. The repository's zero-dependency `server.js` implements both on one HTTP server. A generic MCP hello/status server exposing only `/mcp` cannot connect the Android editor even when its handshake succeeds.
+
+### Setup on Termux (including 32-bit ARM)
+
+```sh
+pkg install -y git nodejs curl cloudflared openssl
+git clone https://github.com/foxyluauorg/BlendX3D.git
+cd BlendX3D
+bash start-blendx3d-mcp.sh
+```
+
+The launcher starts `server.js` on local port **3333** and provides a temporary public HTTPS tunnel using Cloudflare HTTP/2. In **BlendX3D > AI / MCP Connect**, paste the printed **base tunnel URL** (without `/mcp`) and its **TOKEN**. Keep Termux running; a fresh tunnel URL is assigned on restart. Do not reuse an earlier `~/blendx3d-mcp/server.mjs` status-only process for the editor connection. It can remain on port 3000 but is not needed for BlendX3D.
+
+The editor validates the `/health` signature during auto-detection and warns if the bridge path is missing rather than displaying a false connected state. Pasting a URL ending in `/mcp` is normalized to the base URL. An MCP client uses the **same base URL with `/mcp`**, and must supply the secret token in its requests. Third-party MCP client custom-connector authentication compatibility is separate from the editor bridge and may require OAuth or compatible authorization.
+
+**Security:** the launcher creates a random shared token and requires it for bridge and MCP requests. Never publish the token or include it in screenshots. Cloudflare Quick Tunnels have no uptime guarantee. If you connect over HTTP directly to localhost on the same Android device, note Android WebView cleartext restrictions; HTTPS is the recommended fallback.
+
+**Build:** the Android GitHub Actions workflow now builds the checked-in source directly, without extracting the legacy Alpha 28 ZIP over changes. The APK is debug-signed and still requires real-device verification.
