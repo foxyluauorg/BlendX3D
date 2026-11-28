@@ -1,0 +1,116 @@
+name: Build BlendX3D Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: blendx3d-android-main
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Extract alpha28 archive into tracked project files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          root = Path.cwd().resolve()
+          archive = root / 'BlendX3D_1.0_alpha28.zip'
+          if not archive.is_file():
+              raise SystemExit('Missing BlendX3D_1.0_alpha28.zip')
+          for name in ('native', 'scripts', 'tests', 'www'):
+              entry = root / name
+              if entry.is_file():
+                  entry.unlink()
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  path = Path(item.filename)
+                  if path.is_absolute() or '..' in path.parts:
+                      raise SystemExit(f'Unsafe ZIP entry: {item.filename}')
+                  # Keep this production workflow instead of replacing it with the archive's older workflow.
+                  if item.filename == '.github/workflows/android.yml':
+                      continue
+                  target = (root / path).resolve()
+                  if not target.is_relative_to(root):
+                      raise SystemExit(f'ZIP entry escapes repository: {item.filename}')
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(z.read(item))
+          print('Alpha28 extracted, keeping original folder structure')
+          PY
+
+      - name: Publish extracted sources to main
+        shell: bash
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Extract BlendX3D alpha28 source archive [skip ci]'
+            git push origin HEAD:main
+          else
+            echo 'Sources already match the archive'
+          fi
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run project tests
+        run: npm test
+
+      - name: Vendor runtime dependencies
+        run: npm run prepare:web
+
+      - name: Generate Android project
+        run: test -d android || npx cap add android
+
+      - name: Sync Android assets and permissions
+        run: npm run android:sync
+
+      - name: Compile debug APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK exists
+        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlendX3D-alpha28-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
