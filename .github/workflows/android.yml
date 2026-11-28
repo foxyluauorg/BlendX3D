@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: blendx3d-android-main
@@ -21,50 +21,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: true
-
-      - name: Extract alpha28 archive into tracked project files
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import zipfile
-          root = Path.cwd().resolve()
-          archive = root / 'BlendX3D_1.0_alpha28.zip'
-          if not archive.is_file():
-              raise SystemExit('Missing BlendX3D_1.0_alpha28.zip')
-          for name in ('native', 'scripts', 'tests', 'www'):
-              entry = root / name
-              if entry.is_file():
-                  entry.unlink()
-          with zipfile.ZipFile(archive) as z:
-              for item in z.infolist():
-                  path = Path(item.filename)
-                  if path.is_absolute() or '..' in path.parts:
-                      raise SystemExit(f'Unsafe ZIP entry: {item.filename}')
-                  # Keep this production workflow instead of replacing it with the archive's older workflow.
-                  if item.filename == '.github/workflows/android.yml':
-                      continue
-                  target = (root / path).resolve()
-                  if not target.is_relative_to(root):
-                      raise SystemExit(f'ZIP entry escapes repository: {item.filename}')
-                  if item.is_dir():
-                      target.mkdir(parents=True, exist_ok=True)
-                  else:
-                      target.parent.mkdir(parents=True, exist_ok=True)
-                      target.write_bytes(z.read(item))
-          print('Alpha28 extracted, keeping original folder structure')
-          PY
-
-      - name: Publish extracted sources to main
-        shell: bash
-        run: |
-          git add -A
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Extract BlendX3D alpha28 source archive [skip ci]'
-            git push origin HEAD:main
-          else
-            echo 'Sources already match the archive'
-          fi
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -112,7 +68,7 @@ jobs:
       - name: Publish installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: BlendX3D-alpha28-debug-apk
+          name: BlendX3D-alpha29-mcp-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
