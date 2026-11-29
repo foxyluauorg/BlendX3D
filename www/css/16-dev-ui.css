@@ -1,9 +1,0 @@
-
-/* ---- small UI polish ---- */
-:focus-visible{outline:2px solid #f5792a;outline-offset:2px;border-radius:calc(4px*var(--ui))}
-*{scrollbar-width:thin;scrollbar-color:#4a4a52 transparent}
-@keyframes bxpop{from{opacity:0;translate:0 calc(-4px*var(--ui))}}
-#menu{animation:bxpop .14s ease-out;-webkit-backdrop-filter:blur(calc(12px*var(--ui)));backdrop-filter:blur(calc(12px*var(--ui)))}
-#hdr>.act,#hdr>.mn,#rib .rb,#tools div,#navb div{transition:background .15s,color .15s,transform .1s}
-#hdr>.act:active,#rib .rb:active,#tools div:active{transform:scale(.95)}
-@media (hover:hover){#hdr>.mn:hover,#hdr>.act:hover{background:rgba(255,255,255,.08)}}
