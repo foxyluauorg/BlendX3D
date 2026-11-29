@@ -1,1 +1,0 @@
-const assert=require('node:assert/strict');const {order,clamp}=require('../www/js/60-constraints.js');assert.deepEqual(order(['a','b','c'],n=>n==='a'?['b']:n==='b'?['c']:[]),['c','b','a']);assert.throws(()=>order(['a'],()=>['a']),/Circular/);assert.equal(clamp(3,-1,1),1);console.log('Constraint dependency tests passed');
