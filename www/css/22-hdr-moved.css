@@ -1,6 +1,0 @@
-
-/* Explorer, Properties, Output, Animator, Save, Open, Export, Image, AI / MCP, Settings live in the menu line */
-#hdr>.rb.hm{display:flex;align-items:center;gap:calc(5px*var(--ui));flex:none;border:0;background:transparent;height:calc(22px*var(--ui))!important;align-self:center;margin:0 calc(1px*var(--ui));border-radius:calc(5px*var(--ui))!important;cursor:pointer;touch-action:pan-x}
-#hdr>.rb.hm:hover{background:#333}
-#hdr>.rb.hm.on{background:#4772b3!important;color:#fff!important}
-#hdr>.rb.hm svg,#hdr>.rb.hm img{width:calc(14px*var(--ui))!important;height:calc(14px*var(--ui))!important;flex:none}
