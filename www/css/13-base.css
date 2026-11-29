@@ -1,3 +1,0 @@
-
-/* square corners (no UICorner) on the User Perspective card, its open/close tab, resize grip and the quick bar */
-#hud,#hudt,#hudr,#vbar,#vbar div,body.hudh #hudt{border-radius:0!important}
