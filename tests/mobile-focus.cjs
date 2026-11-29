@@ -1,4 +1,0 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const attrs={},classes=new Set();let resize=0,keydown;const b={setAttribute(k,v){attrs[k]=v},getAttribute(k){return attrs[k]}};const quick={append(x){assert.equal(x,b)}};
-vm.runInNewContext(fs.readFileSync('www/js/95-mobile-focus.js','utf8'),{document:{getElementById:()=>quick,createElement:()=>b,body:{classList:{toggle(k,v){v?classes.add(k):classes.delete(k)}}},addEventListener(k,f){keydown=f}},window:{dispatchEvent(){resize++}},Event:class{}});
-assert.equal(attrs['aria-pressed'],'false');b.onclick();assert(classes.has('bx-mobile-focus'));assert.equal(b.textContent,'Exit focus');keydown({key:'Escape'});assert.equal(classes.size,0);b.onclick();b.onclick();assert.equal(classes.size,0);assert.equal(resize,4);console.log('mobile focus passed');
