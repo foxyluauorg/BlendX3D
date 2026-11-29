@@ -1,4 +1,0 @@
-
-#menu .mi-h{padding:calc(8px*var(--ui)) calc(12px*var(--ui)) calc(2px*var(--ui));font-size:calc(10.5px*var(--ui));font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#76767f;pointer-events:none;background:none!important}
-#menu .mi-t{padding:calc(5px*var(--ui)) calc(12px*var(--ui));font-size:calc(13px*var(--ui));font-weight:500;color:#d8d8de;pointer-events:none;background:none!important;white-space:nowrap}
-#menu .mi-t:last-child{padding-bottom:calc(9px*var(--ui))}
