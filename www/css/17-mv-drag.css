@@ -1,5 +1,0 @@
-
-#mvp .t{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
-#mvp .t::after{content:"\283F";margin-left:auto;opacity:.5;font-size:calc(16px*var(--ui));letter-spacing:0}
-#mvp.dragging{box-shadow:0 calc(14px*var(--ui)) calc(36px*var(--ui)) rgba(0,0,0,.65)!important;outline:2px solid rgba(245,121,42,.55)}
-#mvp.dragging .t{cursor:grabbing}
