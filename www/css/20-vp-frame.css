@@ -1,5 +1,0 @@
-
-/* rounded viewport frame: border + dark surround, under every panel, ignores touches */
-#vpf{position:fixed;z-index:1;pointer-events:none;box-sizing:border-box;border:1px solid #4a4a4a;border-radius:calc(11px*var(--ui,1));box-shadow:0 0 0 200vmax #161616}
-/* keep the info card and quick bar clear of the top-left corner */
-#hud{margin:calc(10px*var(--ui,1)) 0 0 calc(14px*var(--ui,1))!important}
