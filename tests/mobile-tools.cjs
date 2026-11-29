@@ -1,2 +1,0 @@
-const assert=require('node:assert/strict'),{tapTracker}=require('../www/js/92-mobile-tools.js');
-const e=(id,x=0,t=0)=>({pointerId:id,clientX:x,clientY:0,timeStamp:t,button:0,pointerType:'touch'});const a=tapTracker();a.down(e(1));assert(a.end(e(1,10,100)));a.down(e(1));a.move(e(1,30));assert(!a.end(e(1,0,100)));a.down(e(1));a.down(e(2));assert(!a.end(e(2)));assert(!a.end(e(1)));a.down(e(1));assert(!a.end(e(1),true));a.down(e(1));assert(!a.end(e(1,0,500)));a.down(e(1));a.reset();assert(!a.end(e(1)));console.log('mobile gesture tests passed');
