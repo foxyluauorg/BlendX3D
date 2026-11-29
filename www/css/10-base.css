@@ -1,4 +1,0 @@
-
-/* viewport quick bar (shading / grid / frame / home) -> left side */
-@media (orientation:landscape){body #vbar,body.dock #vbar{left:calc(90px*var(--ui));right:auto;transform:none}}
-@media (orientation:portrait){body #vbar{left:calc(48px*var(--ui));right:auto;transform:none}}
