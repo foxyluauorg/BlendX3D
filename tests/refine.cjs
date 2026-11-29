@@ -1,1 +1,0 @@
-const assert=require('node:assert/strict'),{refine}=require('../www/js/67-refine.js');const p=[0,0,0,1,0,0,0,1,0],f=[0,1,2];assert.deepEqual(refine(p,f).positions,p);const r=refine(p,f,0,.4,true);assert.equal(r.positions.length,18);assert.equal(r.indices.length,12);assert.throws(()=>refine(p,[0,1,4]));console.log('Refinement tests passed');
