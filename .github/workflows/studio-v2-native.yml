@@ -1,0 +1,77 @@
+name: Build BlendX3D Studio V2 (Native Kotlin)
+
+on:
+  push:
+    branches: [studio-v2-build]
+    paths:
+      - 'BlendX3D-Studio-V2-Latest-UI.zip'
+      - 'BlendX3D-Studio-V2/**'
+      - 'studio-v2/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: studio-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Prepare native Studio V2 sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/native-studio"
+          if [ -f BlendX3D-Studio-V2-Latest-UI.zip ]; then
+            unzip -q BlendX3D-Studio-V2-Latest-UI.zip -d "$RUNNER_TEMP/native-studio"
+            PROJECT="$RUNNER_TEMP/native-studio/BlendX3D-Studio-V2"
+          elif [ -f BlendX3D-Studio-V2/settings.gradle.kts ]; then
+            PROJECT="$GITHUB_WORKSPACE/BlendX3D-Studio-V2"
+          elif [ -f studio-v2/settings.gradle.kts ]; then
+            PROJECT="$GITHUB_WORKSPACE/studio-v2"
+          else
+            echo "::error::Missing native Studio V2 source. Upload BlendX3D-Studio-V2-Latest-UI.zip into the root of the studio-v2-build branch."
+            exit 1
+          fi
+          test -s "$PROJECT/settings.gradle.kts"
+          test -s "$PROJECT/app/build.gradle.kts"
+          echo "STUDIO_PROJECT=$PROJECT" >> "$GITHUB_ENV"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 35 and build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compile native debug APK
+        run: gradle --no-daemon --stacktrace --project-dir "$STUDIO_PROJECT" :app:assembleDebug
+
+      - name: Verify compiled APK
+        run: test -s "$STUDIO_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
+
+      - name: Upload native APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlendX3D-Studio-V2-Latest-UI-debug-apk
+          path: ${{ env.STUDIO_PROJECT }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
