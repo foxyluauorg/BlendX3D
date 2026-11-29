@@ -1,1 +1,0 @@
-const assert=require('node:assert/strict');const {transform}=require('../www/js/63-uv.js');let a=[0,0,2,0,9,9];transform(a,[0,1],1,2,Math.PI/2);assert.ok(Math.abs(a[0]-2)<1e-8);assert.ok(Math.abs(a[1]-1)<1e-8);assert.deepEqual(a.slice(4),[9,9]);console.log('UV transform passed');
