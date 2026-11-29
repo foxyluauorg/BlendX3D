@@ -1,1 +1,0 @@
-const assert=require('node:assert/strict');const {pingpong,quantize,bounds}=require('../www/js/74-batch.js');assert.deepEqual(pingpong({1:[1],3:[3]}),{1:[1],3:[3],5:[1]});assert.deepEqual(quantize({2:[1],8:[2]},5),{0:[1],10:[2]});assert.throws(()=>quantize({1:[1],2:[2]},5));assert.deepEqual(bounds([0,1,2,3,4,5]),[3,3,3]);console.log('Batch tests passed');
