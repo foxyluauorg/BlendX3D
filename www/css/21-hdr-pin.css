@@ -1,8 +1,0 @@
-
-/* Scene + ViewLayer stay stuck on the right; the menu line scrolls underneath */
-#hdr{padding-right:0!important;overscroll-behavior-x:contain}
-#hdr>#hdrpin,#hdr>#hdrpin:hover,#hdr>#hdrpin:active{position:sticky;right:0;order:99;z-index:5;flex:none;display:flex;align-items:center;margin:0 0 0 auto!important;padding:0 calc(4px*var(--ui))!important;background:#1b1b1b!important;transform:none!important;box-shadow:none!important;border:0!important;overflow:visible!important}
-#hdrpin::before{content:"";position:absolute;top:0;bottom:0;right:100%;width:calc(56px*var(--ui));pointer-events:none;background:linear-gradient(90deg,rgba(27,27,27,0),rgba(27,27,27,.75) 55%,#1b1b1b);transition:opacity .15s}
-#hdr.at-end>#hdrpin::before{opacity:0}
-#hdrpin .bxchip{margin:0 calc(2px*var(--ui));font:500 calc(11px*var(--ui)) Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:#b9b9b9}
-@media (max-width:640px){#hdrpin .bxchip{padding:0 calc(3px*var(--ui));gap:calc(2px*var(--ui))}#hdrpin .bxchip .nm{min-width:0;padding:0 calc(5px*var(--ui));letter-spacing:0;font-size:calc(10px*var(--ui))}#hdrpin .bxchip .ic+.ic{display:none}}
