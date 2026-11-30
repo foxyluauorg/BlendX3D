@@ -1,1 +1,0 @@
-The Gradle cache, compiled DEX and APK are restored from the original project. They are stale build outputs and do not contain the latest UI. Rebuild from source to obtain an updated APK.

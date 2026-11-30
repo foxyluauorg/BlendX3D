@@ -1,7 +1,0 @@
-com.blendx3d.studio.app-pngs-0 /data/data/com.termux/files/home/BlendX3D-Studio-V2/app/build/generated/res/pngs/debug
-com.blendx3d.studio.app-resValues-1 /data/data/com.termux/files/home/BlendX3D-Studio-V2/app/build/generated/res/resValues/debug
-com.blendx3d.studio.app-packageDebugResources-2 /data/data/com.termux/files/home/BlendX3D-Studio-V2/app/build/intermediates/incremental/debug/packageDebugResources/merged.dir
-com.blendx3d.studio.app-packageDebugResources-3 /data/data/com.termux/files/home/BlendX3D-Studio-V2/app/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
-com.blendx3d.studio.app-debug-4 /data/data/com.termux/files/home/BlendX3D-Studio-V2/app/build/intermediates/merged_res/debug/mergeDebugResources
-com.blendx3d.studio.app-debug-5 /data/data/com.termux/files/home/BlendX3D-Studio-V2/app/src/debug/res
-com.blendx3d.studio.app-main-6 /data/data/com.termux/files/home/BlendX3D-Studio-V2/app/src/main/res
