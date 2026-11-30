@@ -49,10 +49,7 @@ jobs:
           for child in project.iterdir():
               target = Path(child.name)
               if child.name == ".github":
-                  for src in (child / "workflows").glob("*"):
-                      dst = Path(".github/workflows") / src.name
-                      dst.parent.mkdir(parents=True, exist_ok=True)
-                      shutil.copy2(src, dst)
+                  continue  # Workflow files require separate GitHub authorization
               elif child.is_dir():
                   shutil.copytree(child, target, dirs_exist_ok=True)
               else:
@@ -67,9 +64,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rm -- BlendX3D-Studio-V3-filament-milestone10.zip
-          if test -f .github/workflows/unpack-studio-v2.yml; then
-            git rm -- .github/workflows/unpack-studio-v2.yml
-          fi
           git add -A -- .
           git diff --cached --quiet && { echo "No changes to commit"; exit 0; }
           git commit -m "Extract BlendX3D Milestone 10 source and remove ZIP"
