@@ -30,6 +30,7 @@ internal class HybridActivity : Activity(), NativeHost {
     private var previewStatus = ""
     private lateinit var stack: FrameLayout
     private lateinit var web: WebView
+    private var webRendererGone = false
     @Volatile private var lastRect = intArrayOf(-1, -1, -1, -1)
     private var pendingExport: ByteArray? = null
     @Synchronized private fun reserveExport(bytes: ByteArray): Boolean {
@@ -60,7 +61,7 @@ internal class HybridActivity : Activity(), NativeHost {
 
     // ------------------------------------------------------------------ NativeHost (called from the WebView thread)
     override val viewportAvailable: Boolean get() = preview != null
-    override val backendLabel: String get() = GpuBackend.label
+    override val backendLabel: String get() = if (preview == null) "WebGL" else GpuBackend.label
     override fun layoutViewport(x: Int, y: Int, w: Int, h: Int, windowW: Int, windowH: Int): Boolean {
         val p = preview ?: return false
         val webW = web.width; val webH = web.height
@@ -86,7 +87,7 @@ internal class HybridActivity : Activity(), NativeHost {
         return true
     }
     override fun clearHdri(): Boolean { runOnUiThread { preview?.clearHdri() }; return true }
-    override fun stats(): JSONObject = JSONObject().put("backend", GpuBackend.label).put("tier", MemoryBudget.tier.name)
+    override fun stats(): JSONObject = JSONObject().put("backend", backendLabel).put("tier", MemoryBudget.tier.name)
         .put("status", previewStatus).put("meshVersion", meshMirror.version)
 
     override fun onCreate(state: Bundle?) {
@@ -103,14 +104,11 @@ internal class HybridActivity : Activity(), NativeHost {
         web.addJavascriptInterface(GeometryBridge(), "BXGeometry")
         web.addJavascriptInterface(ExportBridge(), "BXExport")
         web.addJavascriptInterface(textureMirror, "BXTextureMirror")
-        // Native viewport starts with the app. If Filament cannot start the HTML renderer simply keeps drawing everything.
-        preview = try {
-            FilamentPreview(this, meshMirror, textureMirror, sceneMirror,
-                onAck = { json -> web.post { web.evaluateJavascript("window.BXNative&&BXNative._ack($json)", null) } },
-                onStatus = { msg -> previewStatus = msg })
-        } catch (t: Throwable) { previewStatus = "Native viewport unavailable: ${t.message}"; null }
-        preview?.let { stack.addView(it, FrameLayout.LayoutParams(1, 1)) }
-        if (preview != null) web.addJavascriptInterface(NativeBridge(this), "BXNativeBridge")   // only exposed when the native viewport exists
+        // Compatibility startup: do not initialize Filament automatically.
+        MemoryBudget.init(this)
+        previewStatus = "Compatibility mode: WebGL viewport"
+        android.util.Log.i("BlendX3D", previewStatus)
+        web.addJavascriptInterface(NativeBridge(this), "BXNativeBridge")
         stack.addView(web, FrameLayout.LayoutParams(-1, -1))
         setContentView(stack)
         web.settings.apply {
@@ -121,6 +119,20 @@ internal class HybridActivity : Activity(), NativeHost {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
         web.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                android.util.Log.e("BlendX3D", "WebView renderer exited; crashed=${detail.didCrash()}")
+                stack.removeView(view)
+                view.destroy()
+                webRendererGone = true
+                val message = android.widget.TextView(this@HybridActivity).apply {
+                    text = "3D renderer stopped. Tap to restart BlendX3D."
+                    setTextColor(Color.WHITE)
+                    gravity = android.view.Gravity.CENTER
+                    setOnClickListener { recreate() }
+                }
+                stack.addView(message, FrameLayout.LayoutParams(-1, -1))
+                return true
+            }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val u = request.url
@@ -194,13 +206,16 @@ internal class HybridActivity : Activity(), NativeHost {
         if (request == REQ_HDRI && result == RESULT_OK) data?.data?.let { readHdr(it) }
         if (request == REQ_FILE) { chooser?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data)); chooser = null }
     }
-    override fun onPause() { preview?.onPauseView(); web.onPause(); super.onPause() }
-    override fun onResume() { super.onResume(); web.onResume(); preview?.onResumeView() }
+    override fun onPause() { preview?.onPauseView(); if (::web.isInitialized && !webRendererGone) web.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); if (::web.isInitialized && !webRendererGone) web.onResume(); preview?.onResumeView() }
     override fun onDestroy() {
         preview?.let { it.onPauseView(); stack.removeView(it); it.destroy() }; preview = null
         chooser?.onReceiveValue(null); takeExport()
+        if (::web.isInitialized && !webRendererGone) {
         for (n in listOf("BXExport", "BXGeometry", "BXTextureMirror", "BXSceneMirror", "BXMeshMirror", "BXNativeBridge")) web.removeJavascriptInterface(n)
-        web.destroy(); super.onDestroy()
+        web.destroy()
+        }
+        super.onDestroy()
     }
 
     private companion object {
