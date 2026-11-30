@@ -9,6 +9,8 @@ import android.view.SurfaceView
 import com.blendx3d.studio.MemoryBudget
 import com.blendx3d.studio.MeshMirror
 import com.blendx3d.studio.NativeGeometry
+import com.blendx3d.studio.ViewportFrame
+import com.blendx3d.studio.ObjectDelta
 import com.blendx3d.studio.SceneMirror
 import com.blendx3d.studio.TextureMirror
 import com.google.android.filament.*
