@@ -118,7 +118,7 @@ internal class FilamentPreview(
     // ---------------------------------------------------------------- view quality (mobile tiers)
     private fun configureView() {
         view.setShadowingEnabled(true)
-        view.shadowType = View.ShadowType.PCF
+        view.setShadowType(View.ShadowType.PCF)
         view.isPostProcessingEnabled = true
         view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply { enabled = true; quality = View.QualityLevel.MEDIUM }
         view.renderQuality = View.RenderQuality().apply { hdrColorBuffer = if (MemoryBudget.tier == MemoryBudget.Tier.LOW) View.QualityLevel.LOW else View.QualityLevel.MEDIUM }
@@ -207,7 +207,7 @@ internal class FilamentPreview(
         shadowsOn = envJson?.optBoolean("shadows", true) ?: true
         softShadows = envJson?.optBoolean("softShadows", false) ?: false
         view.setShadowingEnabled(shadowsOn)
-        view.shadowType = if (softShadows) View.ShadowType.VSM else View.ShadowType.PCF
+        view.setShadowType(if (softShadows) View.ShadowType.VSM else View.ShadowType.PCF)
         envJson?.optJSONArray("background")?.let { b -> bgColor = floatArrayOf(srgb(b.getDouble(0)), srgb(b.getDouble(1)), srgb(b.getDouble(2))) }
         if (!hdriBackground) setSkyColor(bgColor)
         val selected = data.optString("selected", "")
@@ -399,7 +399,7 @@ internal class FilamentPreview(
     fun clearHdri() { dropUserHdri(); onStatus("HDRI cleared") }
     fun setHdriBackground(on: Boolean) { hdriBackground = on; env?.let { if (it.isHdri) filScene.skybox = if (on) it.skybox else skyboxColor }; if (!on) setSkyColor(bgColor); framesLeft = max(framesLeft, 3) }
     fun setIblIntensity(v: Float) { env?.light?.intensity = v.coerceIn(0f, 150000f); framesLeft = max(framesLeft, 3) }
-    fun setShadowQuality(softer: Boolean) { view.shadowType = if (softer) View.ShadowType.VSM else View.ShadowType.PCF; framesLeft = max(framesLeft, 3) }
+    fun setShadowQuality(softer: Boolean) { view.setShadowType(if (softer) View.ShadowType.VSM else View.ShadowType.PCF); framesLeft = max(framesLeft, 3) }
     fun resetCamera() { following = true; framesLeft = max(framesLeft, 3) }
 
     // ---------------------------------------------------------------- interactive viewport (orbit / pinch / pan / tap-pick)
