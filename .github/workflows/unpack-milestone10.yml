@@ -1,0 +1,76 @@
+name: Unpack BlendX3D Filament Milestone 10
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/unpack-milestone10.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Verify and unpack Milestone 10 into repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile
+          import shutil
+
+          source = Path("BlendX3D-Studio-V3-filament-milestone10.zip")
+          assert source.is_file(), f"Missing ZIP: {source}"
+          with ZipFile(source) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise RuntimeError(f"Corrupt member: {bad}")
+              files = [i for i in archive.infolist() if not i.is_dir()]
+              if not files: raise RuntimeError("ZIP has no files")
+              for item in archive.infolist():
+                  name = PurePosixPath(item.filename)
+                  if (name.is_absolute() or ".." in name.parts
+                      or not name.parts or name.parts[0] != "v3"
+                      or (item.external_attr >> 16) & 0o170000 == 0o120000):
+                      raise RuntimeError(f"Unsafe ZIP member: {item.filename}")
+              archive.extractall("_milestone10_tmp")
+          project = Path("_milestone10_tmp/v3")
+          for relative in ("build.gradle.kts", "settings.gradle.kts", "app/build.gradle.kts"):
+              if not (project / relative).is_file():
+                  raise RuntimeError(f"Missing source file: {relative}")
+          for child in project.iterdir():
+              target = Path(child.name)
+              if child.name == ".github":
+                  for src in (child / "workflows").glob("*"):
+                      dst = Path(".github/workflows") / src.name
+                      dst.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copy2(src, dst)
+              elif child.is_dir():
+                  shutil.copytree(child, target, dirs_exist_ok=True)
+              else:
+                  shutil.copy2(child, target)
+          shutil.rmtree("_milestone10_tmp")
+          print(f"Extracted {len(files)} files into repository root")
+          PY
+      - name: Remove archive and obsolete Studio V2 unpack workflow, then commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -- BlendX3D-Studio-V3-filament-milestone10.zip
+          if test -f .github/workflows/unpack-studio-v2.yml; then
+            git rm -- .github/workflows/unpack-studio-v2.yml
+          fi
+          git add -A -- .
+          git diff --cached --quiet && { echo "No changes to commit"; exit 0; }
+          git commit -m "Extract BlendX3D Milestone 10 source and remove ZIP"
+          git push origin HEAD:main
