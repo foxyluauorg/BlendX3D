@@ -41,6 +41,16 @@ jobs:
           assert "java.net.URI(url.get())" in s
           p.write_text("import java.net.URI\n" + s.replace("java.net.URI(url.get())", "URI(url.get())").replace("1.56.4", "1.56.0"))
           PY
+      - name: Repair Filament frame interval type
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/blendx3d/studio/render/FilamentViewport.kt"
+          s = p.read_text()
+          assert s.count("fr.interval = p.frameInterval") == 1
+          p.write_text(s.replace("fr.interval = p.frameInterval", "fr.interval = p.frameInterval.toFloat()"))
+          PY
       - name: Compile APK
         run: |
           cd "$PROJECT_DIR"
