@@ -101,14 +101,14 @@ internal class HybridActivity : Activity(), NativeHost {
         web.setBackgroundColor(Color.TRANSPARENT)             // the native viewport shows through where the HTML leaves holes
         web.addJavascriptInterface(meshMirror, "BXMeshMirror")
         web.addJavascriptInterface(sceneMirror, "BXSceneMirror")
-        web.addJavascriptInterface(GeometryBridge(), "BXGeometry")
+        // Native geometry bridge disabled in compatibility startup.
         web.addJavascriptInterface(ExportBridge(), "BXExport")
         web.addJavascriptInterface(textureMirror, "BXTextureMirror")
         // Compatibility startup: do not initialize Filament automatically.
         MemoryBudget.init(this)
         previewStatus = "Compatibility mode: WebGL viewport"
         android.util.Log.i("BlendX3D", previewStatus)
-        web.addJavascriptInterface(NativeBridge(this), "BXNativeBridge")
+        // Native command bridge disabled to prevent capability probes loading JNI.
         stack.addView(web, FrameLayout.LayoutParams(-1, -1))
         setContentView(stack)
         web.settings.apply {
