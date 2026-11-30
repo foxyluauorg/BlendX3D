@@ -39,7 +39,7 @@ jobs:
           p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
           s = p.read_text()
           assert "java.net.URI(url.get())" in s
-          p.write_text("import java.net.URI\n" + s.replace("java.net.URI(url.get())", "URI(url.get())"))
+          p.write_text("import java.net.URI\n" + s.replace("java.net.URI(url.get())", "URI(url.get())").replace("1.56.4", "1.56.0"))
           PY
       - name: Compile APK
         run: |
