@@ -1,0 +1,33 @@
+name: Extract Milestone 12
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Extract Milestone 12') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib
+          p=pathlib.Path('BlendX3D-Studio-V3-Unified-Milestone12-partial.zip')
+          with zipfile.ZipFile(p) as z:
+              files=[n for n in z.namelist() if not n.endswith('/')]
+              roots={n.split('/')[0] for n in files}
+              prefix=next(iter(roots))+'/' if len(roots)==1 else ''
+              for n in files:
+                  q=pathlib.Path(n.removeprefix(prefix))
+                  if q.is_absolute() or '..' in q.parts: raise ValueError(n)
+                  if q.parts[0]=='.github': continue
+                  q.parent.mkdir(parents=True,exist_ok=True)
+                  q.write_bytes(z.read(n))
+              assert pathlib.Path('app/build.gradle.kts').exists()
+          p.unlink()
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Unpack Milestone 12 and remove ZIP"
+          git push
