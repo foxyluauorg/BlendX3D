@@ -4,26 +4,20 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Extract existing source
+      - name: Extract and validate source
         run: |
-          if [ -f BlendX3D-V3.1-Safe-Source.zip ]; then
-            unzip -q BlendX3D-V3.1-Safe-Source.zip -d "$RUNNER_TEMP/source"
-            project=$(find "$RUNNER_TEMP/source" -name settings.gradle.kts -print -quit)
-            test -n "$project"
-            cp -a "$(dirname "$project")"/. .
-            rm BlendX3D-V3.1-Safe-Source.zip
-            git config user.name github-actions
-            git config user.email github-actions@users.noreply.github.com
-            git add -A
-            git commit -m "Extract V3.1 Safe source"
-            git push
-          fi
+          unzip -tq BlendX3D-V3.1-Safe-Source.zip
+          unzip -q BlendX3D-V3.1-Safe-Source.zip -d "$RUNNER_TEMP/source"
+          project=$(find "$RUNNER_TEMP/source" -name settings.gradle.kts -print -quit)
+          test -n "$project"
+          echo "PROJECT_DIR=$(dirname "$project")" >> "$GITHUB_ENV"
+          cat "$(dirname "$project")/app/build.gradle.kts"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,9 +26,13 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - name: Compile APK
-        run: gradle :app:assembleDebug --stacktrace
+        run: |
+          cd "$PROJECT_DIR"
+          gradle :app:assembleDebug --stacktrace --max-workers=2
+          mkdir -p "$GITHUB_WORKSPACE/apk-output"
+          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/apk-output/"
       - uses: actions/upload-artifact@v4
         with:
           name: BlendX3D-V3.1-Safe-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: apk-output/*.apk
           if-no-files-found: error
