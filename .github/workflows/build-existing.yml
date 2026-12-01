@@ -71,8 +71,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 1536
           script: |
-            cd "$PROJECT_DIR"
-            bash native_tests/android_startup.sh
+            bash -euo pipefail -c 'apk=$(find "$GITHUB_WORKSPACE/apk-output" -name "*.apk" -print -quit); test -n "$apk"; adb install -r "$apk"; adb shell am start -W -n com.blendx3d.studio/.HybridActivity; sleep 5; adb shell pidof com.blendx3d.studio'
             adb shell svc wifi disable
             adb shell svc data disable
             adb shell am force-stop com.blendx3d.studio
@@ -84,4 +83,4 @@ jobs:
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
             adb logcat -b crash -d > /tmp/bx-offline-crash.log
             cat /tmp/bx-offline-crash.log
-            ! grep -q 'FATAL EXCEPTION\|Fatal signal' /tmp/bx-offline-crash.log
+            if grep -q 'FATAL EXCEPTION\|Fatal signal' /tmp/bx-offline-crash.log; then exit 1; fi
