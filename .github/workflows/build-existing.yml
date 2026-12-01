@@ -78,6 +78,13 @@ jobs:
             adb logcat -c
             adb shell am start -W -n com.blendx3d.studio/.HybridActivity
             sleep 30
+            adb shell input tap 100 100
+            adb shell input swipe 250 350 450 350 500
+            adb shell input swipe 450 350 250 450 500
+            adb shell input keyevent KEYCODE_HOME
+            sleep 3
+            adb shell am start -W -n com.blendx3d.studio/.HybridActivity
+            sleep 10
             adb shell pidof com.blendx3d.studio
             adb shell dumpsys meminfo com.blendx3d.studio
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
