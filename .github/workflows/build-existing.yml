@@ -103,6 +103,10 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Native geometry and JNI regression tests
+        run: |
+          cd "$PROJECT_DIR"
+          bash native_tests/run_tests.sh
       - name: Package repaired source
         run: |
           cd "$PROJECT_DIR"
