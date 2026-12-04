@@ -65,6 +65,30 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Apply native memory detection
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["PROJECT_DIR"])
+          p = root / "app/src/main/java/com/blendx3d/studio/HybridActivity.kt"
+          s = p.read_text()
+          for old,new in [
+              ("import android.annotation.SuppressLint", "import android.annotation.SuppressLint\nimport android.app.ActivityManager"),
+              ("        web = WebView(this).apply {", '        val am = getSystemService(ActivityManager::class.java)\n        val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }\n        val lowMemoryDevice = am.isLowRamDevice || info.totalMem <= 3L * 1024 * 1024 * 1024\n        Log.i(TAG, "Low-memory viewport: $lowMemoryDevice")\n        web = WebView(this).apply {'),
+              ("                javaScriptEnabled = true", '                userAgentString = userAgentString + if (lowMemoryDevice) " BXMemory/low" else " BXMemory/normal"\n                javaScriptEnabled = true')
+          ]:
+              assert s.count(old) == 1
+              s = s.replace(old,new)
+          p.write_text(s)
+          p = root / "app/src/main/assets/index.html"
+          s = p.read_text()
+          old = "const lowMemory=Number.isFinite(memoryGB)&&memoryGB>0&&memoryGB<=2;"
+          assert s.count(old) == 1
+          p.write_text(s.replace(old, r'const lowMemory=/\bBXMemory\/low\b/.test(navigator.userAgent||"") || (Number.isFinite(memoryGB)&&memoryGB>0&&memoryGB<=2);'))
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Package repaired source
         run: |
           cd "$PROJECT_DIR"
