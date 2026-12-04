@@ -132,6 +132,20 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Apply rendering resource cleanup
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
+          s = p.read_text()
+          for old, new in [["l.shadow.mapSize.set(2048,2048);","const q=/\\bBXMemory\\/low\\b/.test(navigator.userAgent||\"\")?1024:2048;if(l.shadow.map&&(l.shadow.mapSize.x!==q||l.shadow.mapSize.y!==q)){l.shadow.map.dispose();l.shadow.map=null}l.shadow.mapSize.set(q,q);"],["function env(on){const sc=BX.scene;if(!on){sc.environment=null;","let previewTarget=null;\nfunction env(on){const sc=BX.scene;if(!on){sc.environment=null;if(previewTarget){previewTarget.dispose();previewTarget=null;}"],["sc.environment=new T.PMREMGenerator(BX.renderer).fromEquirectangular(t).texture;","const gen=new T.PMREMGenerator(BX.renderer);let next;try{next=gen.fromEquirectangular(t)}finally{gen.dispose();t.dispose()}sc.environment=next.texture;if(previewTarget)previewTarget.dispose();previewTarget=next;"]]:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Native geometry and JNI regression tests
         run: |
           cd "$PROJECT_DIR"
