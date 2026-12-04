@@ -146,6 +146,18 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Apply compact mobile UI
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
+          s = p.read_text()
+          assert s.count("</body>") == 1
+          p.write_text(s.replace("</body>", "<style id=\"bx-phase31-mobile\">\n/* Phase 31: keep controls reachable on compact touch displays. */\n@media (pointer:coarse) {\n  body #tools { pointer-events:auto; touch-action:pan-y; overscroll-behavior:contain; overflow-y:auto; }\n  #hdr,#hdr2,#hdr3,#stat { touch-action:pan-x; overscroll-behavior-x:contain; }\n  #tree,#pmain,#ptabs,#log { touch-action:pan-y; overscroll-behavior:contain; }\n  #ptabs div { min-height:36px; flex-shrink:0; }\n  #tree .row .eye,#tree .row .rn { min-width:28px; min-height:32px; align-items:center; justify-content:center; }\n  #optmenu { max-width:calc(100vw - 16px); max-height:60vh; overflow-y:auto; touch-action:pan-y; box-sizing:border-box; }\n  #optmenu div { min-height:36px; box-sizing:border-box; }\n}\n@media (pointer:coarse) and (orientation:landscape) and (max-height:480px) {\n  body #tools { bottom:calc(var(--sbh) + 6px)!important; }\n  body #gizmo { gap:3px!important; }\n  body #navb { gap:4px!important; }\n  #mvp { max-height:45vh; overflow-y:auto; touch-action:pan-y; }\n}\n</style>\n</body>"))
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Native geometry and JNI regression tests
         run: |
           cd "$PROJECT_DIR"
