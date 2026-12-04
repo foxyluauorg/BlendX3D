@@ -51,6 +51,20 @@ jobs:
           assert s.count("fr.interval = p.frameInterval") == 1
           p.write_text(s.replace("fr.interval = p.frameInterval", "fr.interval = p.frameInterval.toFloat()"))
           PY
+      - name: Apply low-memory viewport profile
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
+          s = p.read_text()
+          old = '  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,premultipliedAlpha:true});\n  renderer.setPixelRatio(Math.min(devicePixelRatio,2));'
+          new = '  const memoryGB=Number(navigator.deviceMemory);\n  const lowMemory=Number.isFinite(memoryGB)&&memoryGB>0&&memoryGB<=2;\n  const renderer=new THREE.WebGLRenderer({canvas,antialias:!lowMemory,alpha:true,premultipliedAlpha:true});\n  renderer.setPixelRatio(Math.min(devicePixelRatio,lowMemory?1:2));'
+          assert s.count(old) == 1
+          p.write_text(s.replace(old,new))
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Package repaired source
         run: |
           cd "$PROJECT_DIR"
