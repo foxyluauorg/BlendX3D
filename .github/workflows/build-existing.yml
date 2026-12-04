@@ -89,6 +89,20 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Apply touch gesture stability fixes
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
+          s = p.read_text()
+          for old, new in [["const i=info();s.r=clampR(s.r*lastDist/i.d);panBy(i.m.x-lastMid.x,i.m.y-lastMid.y);lastDist=i.d;lastMid=i.m;","const i=info();if(lastMid&&lastDist>=1&&i.d>=1){s.r=clampR(s.r*lastDist/i.d);panBy(i.m.x-lastMid.x,i.m.y-lastMid.y)}lastDist=i.d;lastMid=i.m;"],["canvas.addEventListener(\"pointerup\",up);canvas.addEventListener(\"pointercancel\",up);","canvas.addEventListener(\"pointerup\",up);canvas.addEventListener(\"pointercancel\",up);canvas.addEventListener(\"lostpointercapture\",up);"],["let tapStart=null;\n  canvas.addEventListener","let tapStart=null;\n  const cancelTap=()=>{tapStart=null};\n  canvas.addEventListener(\"pointercancel\",cancelTap);\n  canvas.addEventListener(\"lostpointercapture\",cancelTap);\n  window.addEventListener(\"blur\",()=>{ptrs.clear();lastDist=0;lastMid=null;cancelTap();rdEnd();endMove()});\n  canvas.addEventListener"],["[\"pointerup\",\"pointercancel\"].forEach(t=>el.addEventListener(t,()=>{id=null}));","[\"pointerup\",\"pointercancel\",\"lostpointercapture\"].forEach(t=>el.addEventListener(t,e=>{if(e.pointerId===id)id=null}));"]]:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Package repaired source
         run: |
           cd "$PROJECT_DIR"
