@@ -103,6 +103,21 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Apply storage reliability fixes
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          for path, pairs in [["app/src/main/java/com/blendx3d/studio/HybridActivity.kt",[["contentResolver.openOutputStream(uri)?.use { it.write(bytes) }","val stream = contentResolver.openOutputStream(uri, \"wt\") ?: error(\"Cannot open output file\")\n            stream.use { it.write(bytes) }"],["override fun saveFile(name: String, bytes: ByteArray) { pendingSave = bytes; saver.launch(name) }","override fun saveFile(name: String, bytes: ByteArray) {\n        if (pendingSave != null) { Toast.makeText(this, \"Finish the current export first\", Toast.LENGTH_SHORT).show(); return }\n        pendingSave = bytes\n        try { saver.launch(name) } catch (e: Exception) { pendingSave = null; Toast.makeText(this, \"Export failed: ${e.message}\", Toast.LENGTH_LONG).show() }\n    }"]]],["app/src/main/assets/index.html",[["t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)","t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onabort=()=>{d.close();no(t.error||new Error(\"Transaction aborted\"))};t.onerror=()=>{d.close();no(t.error)}"],["async function auto(){try{flush();const d=snap(1);if(d===lastAuto)return;lastAuto=d;await put({id:AUTO,name:\"Last session (autosave)\",data:d,thumb:\"\",updated:Date.now()})}catch(e){}}","let autoBusy=false;async function auto(){if(autoBusy)return;autoBusy=true;try{flush();const d=snap(1);if(d===lastAuto)return;await put({id:AUTO,name:\"Last session (autosave)\",data:d,thumb:\"\",updated:Date.now()});lastAuto=d}catch(e){console.warn(\"Autosave failed\",e)}finally{autoBusy=false}}"],["async function autosave(){const d=snapStr();if(!d||d===last)return;last=d;try{const prev=await get(\"auto\");if(prev)await put({...prev,id:\"auto_prev\"});await put({id:\"auto\",t:Date.now(),data:d})}catch(e){}}","let versionBusy=false;async function autosave(){if(versionBusy)return;const d=snapStr();if(!d||d===last)return;versionBusy=true;try{const prev=await get(\"auto\");if(prev)await put({...prev,id:\"auto_prev\"});await put({id:\"auto\",t:Date.now(),data:d});last=d}catch(e){console.warn(\"Version autosave failed\",e)}finally{versionBusy=false}}"]]]]:
+              p = Path(os.environ["PROJECT_DIR"]) / path
+              s = p.read_text()
+              for old, new in pairs:
+                  assert s.count(old) == 1, old
+                  s = s.replace(old, new)
+              p.write_text(s)
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Native geometry and JNI regression tests
         run: |
           cd "$PROJECT_DIR"
