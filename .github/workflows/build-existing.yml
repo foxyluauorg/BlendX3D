@@ -118,6 +118,20 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Apply animation reliability fixes
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
+          s = p.read_text()
+          for old, new in [["R.vis.traverse(x=>x.geometry&&x.geometry.dispose())","R.vis.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()})"],["const t=b==a?0:(f-a)/(b-a);R.B.forEach","const t=b==a?0:Math.max(0,Math.min(1,(f-a)/(b-a)));R.B.forEach"],["fr+=(t-lt)/1000*fps;const L=clen();","fr+=Math.max(0,Math.min(100,t-lt))/1000*fps;const L=clen();"],["if(fr>L+1)fr=1+(fr-1)%L;","if(fr>=L+1)fr=1+(fr-1)%L;"]]:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Native geometry and JNI regression tests
         run: |
           cd "$PROJECT_DIR"
