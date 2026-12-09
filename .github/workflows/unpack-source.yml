@@ -1,0 +1,47 @@
+name: Unpack source into repository
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and migrate atomically
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=BlendX3D-V3.1-Safe-Source.zip
+          unzip -tq "$archive"
+          mkdir "$RUNNER_TEMP/unpacked"
+          unzip -q "$archive" -d "$RUNNER_TEMP/unpacked"
+          project=$(find "$RUNNER_TEMP/unpacked" -name settings.gradle.kts -print -quit)
+          test -n "$project"
+          project=$(dirname "$project")
+          test -f "$project/app/build.gradle.kts"
+          test -f "$project/app/src/main/assets/index.html"
+          test ! -e android-source
+          mv "$project" android-source
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path(".github/workflows/build-existing.yml")
+          s=p.read_text()
+          start=s.index("      - name: Extract and validate source")
+          end=s.index("      - uses: actions/setup-java",start)
+          s=s[:start]+"""      - name: Validate extracted source
+        run: |
+          test -f android-source/settings.gradle.kts
+          cp -a android-source "$RUNNER_TEMP/source"
+          echo "PROJECT_DIR=$RUNNER_TEMP/source" >> "$GITHUB_ENV"
+          cat "$RUNNER_TEMP/source/app/build.gradle.kts"
+      """ .rstrip()+"\n"+s[end:]
+          p.write_text(s)
+          PY
+          git rm "$archive"
+          git add -f android-source
+          git add .github/workflows/build-existing.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Extract Android source and remove original ZIP"
+          git push origin HEAD:main
