@@ -1,0 +1,134 @@
+package com.blendx3d.studio
+
+import android.annotation.SuppressLint
+import android.content.ComponentCallbacks2
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.net.Uri
+import android.os.Bundle
+import android.util.Log
+import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
+import com.blendx3d.studio.bridge.NativeBridge
+import com.blendx3d.studio.render.FilamentViewport
+import java.io.ByteArrayInputStream
+
+/**
+ * Hybrid shell: the existing HTML UI (assets/index.html) in a transparent WebView, layered over a native Filament
+ * SurfaceView. The HTML UI talks to the native engine only through [NativeBridge].
+ */
+class HybridActivity : ComponentActivity(), NativeBridge.Actions {
+    private var viewport: FilamentViewport? = null
+    private lateinit var web: WebView
+    private var bridge: NativeBridge? = null
+    private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingSave: ByteArray? = null
+    private var lastBack = 0L
+
+    private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        pendingFileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
+        pendingFileCallback = null
+    }
+    private val saver = registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val bytes = pendingSave; pendingSave = null
+        if (uri == null || bytes == null) return@registerForActivityResult
+        try {
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            Toast.makeText(this, "Saved (${bytes.size / 1024} KB)", Toast.LENGTH_SHORT).show()
+        } catch (t: Throwable) { Toast.makeText(this, "Save failed: ${t.message}", Toast.LENGTH_LONG).show() }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars()); systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Color.rgb(61, 61, 61))
+        // Safe startup: use the HTML renderer without initializing native GPU code.
+        viewport = null
+
+        web = WebView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)  // lets the native viewport show through #view
+            with(settings) {
+                javaScriptEnabled = true
+                domStorageEnabled = true            // localStorage autosave used by the UI
+                allowFileAccess = false
+                allowContentAccess = false
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                cacheMode = WebSettings.LOAD_NO_CACHE
+                setSupportMultipleWindows(false)
+            }
+            isLongClickable = false
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+        }
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
+        val assets = WebViewAssetLoader.Builder().setDomain(NativeBridge.HOST)
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
+                if (r.url.host != NativeBridge.HOST)  // hard-block everything that is not our packaged assets
+                    return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                return assets.shouldInterceptRequest(r.url)
+            }
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = r.url.host != NativeBridge.HOST
+        }
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean { Log.d("BXWeb", "${m.message()} (${m.sourceId()}:${m.lineNumber()})"); return true }
+            override fun onShowFileChooser(w: WebView, cb: ValueCallback<Array<Uri>>, p: WebChromeClient.FileChooserParams): Boolean {
+                pendingFileCallback?.onReceiveValue(null)
+                pendingFileCallback = cb
+                return try { chooser.launch(p.createIntent()); true } catch (_: Throwable) { pendingFileCallback = null; false }
+            }
+        }
+        root.addView(web, ViewGroup.LayoutParams(-1, -1))
+        setContentView(root)
+
+        bridge = NativeBridge(this, viewport, this).also { it.install(web) }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val now = System.currentTimeMillis()
+                if (now - lastBack < 2000) finish()
+                else { lastBack = now; Toast.makeText(this@HybridActivity, "Press back again to exit", Toast.LENGTH_SHORT).show() }
+            }
+        })
+        web.loadUrl("${NativeBridge.ORIGIN}/assets/index.html")
+    }
+
+    override fun openClassicEditor() { startActivity(Intent(this, MainActivity::class.java)) }
+    override fun saveFile(name: String, bytes: ByteArray) { pendingSave = bytes; saver.launch(name) }
+
+    override fun onResume() { super.onResume(); web.onResume(); viewport?.resume() }
+    override fun onPause() { viewport?.pause(); web.onPause(); super.onPause() }
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) bridge?.trimMemory()
+    }
+    override fun onDestroy() {
+        bridge?.destroy()
+        web.destroy()
+        viewport?.destroy()
+        super.onDestroy()
+    }
+
+    companion object { private const val TAG = "BXHybrid" }
+}

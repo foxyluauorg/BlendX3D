@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deliberately NO INTERNET permission: the app is fully offline and the WebView cannot reach the network. -->
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="false"/>
+
+    <application android:theme="@android:style/Theme.Material.NoActionBar"
+        android:label="BlendX3D Studio" android:allowBackup="false" android:supportsRtl="true"
+        android:hardwareAccelerated="true" android:largeHeap="false" android:usesCleartextTraffic="false">
+
+        <!-- Hybrid: HTML UI + native Filament viewport -->
+        <activity android:name=".HybridActivity" android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|density"
+            android:windowSoftInputMode="adjustResize" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <!-- Original pure-native editor, kept intact (reachable from the hybrid UI bridge) -->
+        <activity android:name=".MainActivity" android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|keyboardHidden" android:exported="false"/>
+    </application>
+</manifest>

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Gradle wrapper launcher. The binary gradle-wrapper.jar could not be generated in the authoring environment, so this
+# launcher fetches the official jar (Gradle v8.9.0 tag) on first use. CI also publishes a freshly generated jar as an
+# artifact ("gradle-wrapper-jar") that you can commit to gradle/wrapper/ to make this download unnecessary.
+set -e
+APP_HOME=$(cd "$(dirname "$0")" && pwd -P)
+JAR="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+if [ ! -s "$JAR" ] || [ "$(wc -c < "$JAR")" -lt 30000 ]; then
+  URL="https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar"
+  echo "gradle-wrapper.jar missing - downloading $URL" >&2
+  mkdir -p "$(dirname "$JAR")"
+  if command -v curl >/dev/null 2>&1; then curl -fsSL "$URL" -o "$JAR"
+  elif command -v wget >/dev/null 2>&1; then wget -q "$URL" -O "$JAR"
+  else echo "Need curl or wget to fetch gradle-wrapper.jar (or run: gradle wrapper --gradle-version 8.9)" >&2; exit 1; fi
+fi
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then JAVACMD="$JAVA_HOME/bin/java"; else JAVACMD=java; fi
+exec "$JAVACMD" -Xmx64m -Xms64m $JAVA_OPTS $GRADLE_OPTS "-Dorg.gradle.appname=gradlew" -classpath "$JAR" org.gradle.wrapper.GradleWrapperMain "$@"
