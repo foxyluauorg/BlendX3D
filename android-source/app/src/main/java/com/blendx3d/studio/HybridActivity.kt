@@ -64,8 +64,21 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         }
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.rgb(61, 61, 61))
-        // Safe startup: use the HTML renderer without initializing native GPU code.
-        viewport = null
+        // Try OpenGL first on physical devices; a persistent guard prevents native crash loops.
+        val gpuPrefs = getSharedPreferences("bx_render", MODE_PRIVATE)
+        val emulator = android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish")
+        if (!emulator && !gpuPrefs.getBoolean("native_pending", false)) {
+            gpuPrefs.edit().putBoolean("native_pending", true).putBoolean("force_gl", true).commit()
+            try {
+                viewport = FilamentViewport(this)
+                root.addView(viewport!!, FrameLayout.LayoutParams(-1, -1))
+            } catch (t: Throwable) {
+                Log.e(TAG, "Native GPU initialization failed; using Three.js", t)
+                viewport = null
+            }
+        } else {
+            Log.w(TAG, "Native GPU skipped after interrupted startup or on emulator")
+        }
 
         web = WebView(this).apply {
             setBackgroundColor(Color.TRANSPARENT)  // lets the native viewport show through #view
