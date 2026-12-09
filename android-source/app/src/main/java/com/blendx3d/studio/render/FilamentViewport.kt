@@ -50,9 +50,9 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
     private val renderer: Renderer
     private val scene: Scene
     private val view: View
-    private val cameraEntity: Int = EntityManager.get().create()
+    private val cameraEntity: Int
     private val camera: Camera
-    private val sun: Int = EntityManager.get().create()
+    private val sun: Int
     private val indirect: IndirectLight
     private val materials: UbershaderProvider
     private val assetLoader: AssetLoader
@@ -83,6 +83,8 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
     init {
         Filament.init()
         Gltfio.init()
+        cameraEntity = EntityManager.get().create()
+        sun = EntityManager.get().create()
         // Crash guard: a native abort during Vulkan init leaves "vk_pending" set; next launch falls back to OpenGL.
         if (prefs.getBoolean("vk_pending", false)) prefs.edit().putBoolean("force_gl", true).putBoolean("vk_pending", false).commit()
         val wantVulkan = DeviceTier.vulkanSupported(context) && !prefs.getBoolean("force_gl", false)
