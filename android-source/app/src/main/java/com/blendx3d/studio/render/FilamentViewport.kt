@@ -172,20 +172,30 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
     /** Returns false if the asset could not be created (caller then lets Three.js draw that object). */
     fun upsertMesh(id: String, glb: ByteArray, matrix: FloatArray?, tris: Int): Boolean {
         if (failed) return false
+        var pending: FilamentAsset? = null
         return try {
             removeMesh(id)
             val buf = ByteBuffer.allocateDirect(glb.size).put(glb)
             buf.flip()
             val asset = assetLoader.createAsset(buf) ?: return false
+            pending = asset
             resourceLoader.loadResources(asset)
             asset.releaseSourceData()
+            if (matrix != null) applyTransform(asset, matrix)
             scene.addEntities(asset.entities)
             items[id] = Item(asset, matrix, tris)
-            if (matrix != null) applyTransform(asset, matrix)
+            pending = null
             meshUploads++
             invalidate3d()
             true
-        } catch (t: Throwable) { Log.w(TAG, "upsertMesh($id) failed", t); false }
+        } catch (t: Throwable) {
+            pending?.let { asset ->
+                try { scene.removeEntities(asset.entities) } catch (_: Throwable) {}
+                try { assetLoader.destroyAsset(asset) } catch (cleanup: Throwable) { Log.w(TAG, "Failed asset cleanup", cleanup) }
+            }
+            Log.w(TAG, "upsertMesh($id) failed", t)
+            false
+        }
     }
 
     fun setTransform(id: String, m: FloatArray) = guard("setTransform") {
