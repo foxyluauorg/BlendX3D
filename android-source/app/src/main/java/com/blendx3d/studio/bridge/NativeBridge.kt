@@ -40,7 +40,7 @@ class NativeBridge(
     }
 
     private val ui = Handler(Looper.getMainLooper())
-    private val workers = Executors.newFixedThreadPool(2) { r -> Thread(r, "bx-geo").apply { isDaemon = true } }
+    private val workers = Executors.newFixedThreadPool(if (com.blendx3d.studio.render.DeviceTier.detect(ctx) == com.blendx3d.studio.render.Tier.LOW) 1 else 2) { r -> Thread(r, "bx-geo").apply { isDaemon = true } }
     private val tickets = ConcurrentHashMap<String, AtomicLong>()
     private val matrices = HashMap<String, FloatArray>()   // main thread only
     private class Upload(val name: String, val out: ByteArrayOutputStream = ByteArrayOutputStream())
@@ -178,7 +178,7 @@ class NativeBridge(
         if (pos.isEmpty() || pos.size % 3 != 0 || pos.size > MAX_VERTS * 3) throw IllegalArgumentException("bad positions")
         val idx = if (o.has("idx")) ints(o.getString("idx")) else null
         if (idx != null && (idx.size % 3 != 0 || idx.size > MAX_INDICES)) throw IllegalArgumentException("bad indices")
-        if (!(viewport != null && NativeGeometry.available)) throw IllegalStateException("native geometry library not loaded")
+        if (!NativeGeometry.available) throw IllegalStateException("native geometry library not loaded")
         val r = NativeGeometry.nativeAnalyzeTriangles(pos, idx, 1e-5f)
         val out = JSONObject().put("ev", "topo").put("seq", seq)
         if (r == null) out.put("error", NativeGeometry.lastError)
@@ -228,7 +228,7 @@ class NativeBridge(
     private fun caps(seq: Long) = JSONObject().put("ev", "caps").put("seq", seq).put("protocol", PROTOCOL)
         .put("viewport", viewport != null).put("backend", viewport?.backendName ?: "none")
         .put("tier", viewport?.tier?.name ?: "NONE").put("quality", viewport?.qualityLevel ?: -1)
-        .put("nativeGeometry", viewport != null && NativeGeometry.available).put("meshopt", viewport != null && NativeGeometry.hasMeshopt)
+        .put("nativeGeometry", NativeGeometry.available).put("meshopt", NativeGeometry.available && NativeGeometry.hasMeshopt)
 
     private fun stats(seq: Long): JSONObject {
         val cs = if (viewport != null && NativeGeometry.available) NativeGeometry.nativeCacheStats() else longArrayOf(0, 0)
@@ -251,7 +251,7 @@ class NativeBridge(
         ui.postDelayed({ pumpStats() }, 1000)
     }
 
-    fun trimMemory() { if (viewport != null && NativeGeometry.available) NativeGeometry.nativeCacheTrim(8L shl 20); viewport?.trimMemory() }
+    fun trimMemory() { if (NativeGeometry.available) NativeGeometry.nativeCacheTrim(8L shl 20); viewport?.trimMemory() }
 
     private fun send(o: JSONObject) { try { reply?.postMessage(o.toString()) } catch (t: Throwable) { Log.w(TAG, "reply failed", t) } }
 
