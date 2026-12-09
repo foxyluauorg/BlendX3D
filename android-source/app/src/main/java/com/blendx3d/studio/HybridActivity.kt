@@ -74,7 +74,7 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
                 domStorageEnabled = true            // localStorage autosave used by the UI
                 allowFileAccess = false
                 allowContentAccess = false
-                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 cacheMode = WebSettings.LOAD_NO_CACHE
                 setSupportMultipleWindows(false)
             }
@@ -86,7 +86,12 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
-                if (r.url.host != NativeBridge.HOST)  // hard-block everything that is not our packaged assets
+                val u = r.url
+                val bridgePath = u.path in listOf("/health", "/bridge/poll", "/bridge/result", "/")
+                val local = u.scheme == "http" && u.host in listOf("127.0.0.1", "localhost") && u.port == 3333
+                val tunnel = u.scheme == "https" && u.host?.endsWith(".trycloudflare.com") == true && u.port in listOf(-1, 443)
+                if (!r.isForMainFrame && bridgePath && (local || tunnel)) return null
+                if (r.url.host != NativeBridge.HOST)
                     return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
                 return assets.shouldInterceptRequest(r.url)
             }
