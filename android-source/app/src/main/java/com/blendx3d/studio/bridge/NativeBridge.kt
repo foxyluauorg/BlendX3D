@@ -112,7 +112,7 @@ class NativeBridge(
                 "stats" -> ui.post { send(stats(seq)) }
                 "diag" -> ui.post { send(diag(seq)) }
                 "topo" -> handleTopo(o)
-                "watchStats" -> ui.post { statsOn = o.optBoolean("on", true); if (statsOn) pumpStats() }
+                "watchStats" -> ui.post { val wasOn = statsOn; statsOn = o.optBoolean("on", true); if (statsOn && !wasOn) pumpStats() }
                 "openClassic" -> ui.post { actions.openClassicEditor() }
                 "fileBegin" -> { val fid = checkId(o.getString("fid")); val name = safeName(o.getString("name"))
                     ui.post { if (uploads.size >= 4) uploads.clear(); uploads[fid] = Upload(name) } }
@@ -231,7 +231,7 @@ class NativeBridge(
         .put("nativeGeometry", NativeGeometry.available).put("meshopt", NativeGeometry.available && NativeGeometry.hasMeshopt)
 
     private fun stats(seq: Long): JSONObject {
-        val cs = if (viewport != null && NativeGeometry.available) NativeGeometry.nativeCacheStats() else longArrayOf(0, 0)
+        val cs = if (NativeGeometry.available) NativeGeometry.nativeCacheStats() else longArrayOf(0, 0)
         val n = uploadCount.get()
         return JSONObject().put("ev", "stats").put("seq", seq).put("fps", viewport?.fps() ?: 0.0)
             .put("frameMs", viewport?.frameMs() ?: 0.0).put("worstMs", viewport?.worstFrameMs() ?: 0.0)
