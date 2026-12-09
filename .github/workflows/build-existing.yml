@@ -158,6 +158,25 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Remove Android startup network dependencies
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
+          s = p.read_text()
+          pairs = [
+              ('<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">', '<!-- Offline UI: use existing system font fallbacks. -->'),
+              ('window.THREE||document.write(', 'window.THREE||location.hostname==="appassets.androidplatform.net"||document.write('),
+              ('tp.textContent="Check your connection, then tap Retry."', 'tp.textContent=location.hostname==="appassets.androidplatform.net"?"Tap Retry. If the error persists, reinstall the app.":"Check your connection, then tap Retry."')
+          ]
+          for old, new in pairs:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+          cd "$PROJECT_DIR"
+          node web_tests/test_bridge.js
       - name: Native geometry and JNI regression tests
         run: |
           cd "$PROJECT_DIR"
