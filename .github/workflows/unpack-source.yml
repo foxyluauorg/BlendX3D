@@ -29,13 +29,15 @@ jobs:
           s=p.read_text()
           start=s.index("      - name: Extract and validate source")
           end=s.index("      - uses: actions/setup-java",start)
-          s=s[:start]+"""      - name: Validate extracted source
-        run: |
-          test -f android-source/settings.gradle.kts
-          cp -a android-source "$RUNNER_TEMP/source"
-          echo "PROJECT_DIR=$RUNNER_TEMP/source" >> "$GITHUB_ENV"
-          cat "$RUNNER_TEMP/source/app/build.gradle.kts"
-      """ .rstrip()+"\n"+s[end:]
+          replacement = [
+              "      - name: Validate extracted source",
+              "        run: |",
+              "          test -f android-source/settings.gradle.kts",
+              '          cp -a android-source "$RUNNER_TEMP/source"',
+              '          echo "PROJECT_DIR=$RUNNER_TEMP/source" >> "$GITHUB_ENV"',
+              '          cat "$RUNNER_TEMP/source/app/build.gradle.kts"',
+          ]
+          s=s[:start]+"\n".join(replacement)+"\n"+s[end:]
           p.write_text(s)
           PY
           git rm "$archive"
