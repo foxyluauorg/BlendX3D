@@ -207,7 +207,7 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
     fun clearMeshes() { items.keys.toList().forEach { removeMesh(it) } }
     fun meshCount() = items.size
     fun triangleCount(): Long = items.values.sumOf { it.tris.toLong() }
-    fun fps(): Double = if (emaFrameMs > 0) 1000.0 / emaFrameMs else 0.0
+    fun fps(): Double = if (framesRendered > 0 && !failed && emaFrameMs > 0) 1000.0 / emaFrameMs else 0.0
     fun frameMs(): Double = emaFrameMs
     fun worstFrameMs(): Double = worstFrameMs.also { worstFrameMs = 0.0 }
 
@@ -241,7 +241,7 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
         onFatal?.invoke(msg)
     }
 
-    private fun invalidate3d() { dirtyFrames = 3; startLoop() }
+    private fun invalidate3d() { if (failed) return; dirtyFrames = 3; startLoop() }
 
     // ---- loop ---------------------------------------------------------------------------------------------------
     private fun startLoop() {
@@ -252,7 +252,7 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
     }
 
     fun pause() { running = false; Choreographer.getInstance().removeFrameCallback(this) }
-    fun resume() { startLoop() }
+    fun resume() { invalidate3d() }
 
     override fun doFrame(frameTimeNanos: Long) {
         if (!running || failed) return
@@ -299,6 +299,8 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
 
     fun destroy() {
         pause()
+        holder.removeCallback(this)
+        failed = true
         try {
             clearMeshes()
             resourceLoader.destroy()
