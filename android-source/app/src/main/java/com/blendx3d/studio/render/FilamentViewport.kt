@@ -274,7 +274,7 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
                 renderer.render(view)
                 renderer.endFrame()
                 framesRendered++
-                if (!firstFrameDone) { firstFrameDone = true; prefs.edit().putBoolean("vk_pending", false).putBoolean("native_pending", false).commit() }
+                if (!firstFrameDone) { firstFrameDone = true; prefs.edit().putBoolean("vk_pending", false).putBoolean("native_pending", false).putBoolean("native_pending_v2", false).commit(); Log.i(TAG, "First native GPU frame rendered: $backendName") }
             }
         } catch (t: Throwable) { fail("render: ${t.javaClass.simpleName}: ${t.message}"); return }
         if (dirtyFrames > 0) Choreographer.getInstance().postFrameCallback(this) else running = false
