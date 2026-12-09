@@ -33,7 +33,7 @@ object DeviceTier {
         // On a 60 Hz panel interval=2 gives the stable 30 FPS target for low-end devices.
         val halfRate = if (displayHz >= 55f) 2 else 1
         return when (level.coerceIn(0, 2)) {
-            0 -> QualityProfile(1, true, false, 0.5f, 0.8f, halfRate)
+            0 -> QualityProfile(1, false, false, 0.5f, 0.65f, halfRate)
             1 -> QualityProfile(1, true, true, 0.65f, 1.0f, 1)
             else -> QualityProfile(4, false, true, 0.8f, 1.0f, 1)
         }
