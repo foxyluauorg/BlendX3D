@@ -12,8 +12,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Extract and validate source
         run: |
-          unzip -tq BlendX3D-V3.1-Safe-Source.zip
-          unzip -q BlendX3D-V3.1-Safe-Source.zip -d "$RUNNER_TEMP/source"
+          if test -d android-source; then
+            cp -a android-source "$RUNNER_TEMP/source"
+          else
+            unzip -tq BlendX3D-V3.1-Safe-Source.zip
+            unzip -q BlendX3D-V3.1-Safe-Source.zip -d "$RUNNER_TEMP/source"
+          fi
           project=$(find "$RUNNER_TEMP/source" -name settings.gradle.kts -print -quit)
           test -n "$project"
           echo "PROJECT_DIR=$(dirname "$project")" >> "$GITHUB_ENV"
