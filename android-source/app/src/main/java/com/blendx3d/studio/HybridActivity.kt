@@ -67,9 +67,10 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         // Try OpenGL first on physical devices; a persistent guard prevents native crash loops.
         val gpuPrefs = getSharedPreferences("bx_render", MODE_PRIVATE)
         val emulator = android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish")
-        if (!emulator && !gpuPrefs.getBoolean("native_pending", false)) {
-            gpuPrefs.edit().putBoolean("native_pending", true).putBoolean("force_gl", true).commit()
+        if (!emulator && !gpuPrefs.getBoolean("native_pending_v2", false)) {
+            gpuPrefs.edit().putBoolean("native_pending_v2", true).putBoolean("force_gl", true).commit()
             try {
+                Log.i(TAG, "Attempting native OpenGL initialization (guard v2)")
                 viewport = FilamentViewport(this)
                 root.addView(viewport!!, FrameLayout.LayoutParams(-1, -1))
             } catch (t: Throwable) {
