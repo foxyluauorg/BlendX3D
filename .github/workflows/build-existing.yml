@@ -55,18 +55,12 @@ jobs:
           assert s.count("fr.interval = p.frameInterval") == 1
           p.write_text(s.replace("fr.interval = p.frameInterval", "fr.interval = p.frameInterval.toFloat()"))
           PY
-      - name: Apply low-memory viewport profile
+      - name: Install Phase 39 HTML and MCP source
         run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
-          s = p.read_text()
-          old = '  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,premultipliedAlpha:true});\n  renderer.setPixelRatio(Math.min(devicePixelRatio,2));'
-          new = '  const memoryGB=Number(navigator.deviceMemory);\n  const lowMemory=Number.isFinite(memoryGB)&&memoryGB>0&&memoryGB<=2;\n  const renderer=new THREE.WebGLRenderer({canvas,antialias:!lowMemory,alpha:true,premultipliedAlpha:true});\n  renderer.setPixelRatio(Math.min(devicePixelRatio,lowMemory?1:2));'
-          assert s.count(old) == 1
-          p.write_text(s.replace(old,new))
-          PY
+          cp "$GITHUB_WORKSPACE/BlendX3D-V3_1-Phase39.html" "$PROJECT_DIR/app/src/main/assets/index.html"
+          mkdir -p "$PROJECT_DIR/tools"
+          cp "$GITHUB_WORKSPACE/blendx3d-mcp.mjs" "$PROJECT_DIR/tools/"
+          node --check "$PROJECT_DIR/tools/blendx3d-mcp.mjs"
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
       - name: Apply native memory detection
@@ -85,99 +79,20 @@ jobs:
               assert s.count(old) == 1
               s = s.replace(old,new)
           p.write_text(s)
-          p = root / "app/src/main/assets/index.html"
-          s = p.read_text()
-          old = "const lowMemory=Number.isFinite(memoryGB)&&memoryGB>0&&memoryGB<=2;"
-          assert s.count(old) == 1
-          p.write_text(s.replace(old, r'const lowMemory=/\bBXMemory\/low\b/.test(navigator.userAgent||"") || (Number.isFinite(memoryGB)&&memoryGB>0&&memoryGB<=2);'))
           PY
-          cd "$PROJECT_DIR"
-          node web_tests/test_bridge.js
-      - name: Apply touch gesture stability fixes
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
-          s = p.read_text()
-          for old, new in [["const i=info();s.r=clampR(s.r*lastDist/i.d);panBy(i.m.x-lastMid.x,i.m.y-lastMid.y);lastDist=i.d;lastMid=i.m;","const i=info();if(lastMid&&lastDist>=1&&i.d>=1){s.r=clampR(s.r*lastDist/i.d);panBy(i.m.x-lastMid.x,i.m.y-lastMid.y)}lastDist=i.d;lastMid=i.m;"],["canvas.addEventListener(\"pointerup\",up);canvas.addEventListener(\"pointercancel\",up);","canvas.addEventListener(\"pointerup\",up);canvas.addEventListener(\"pointercancel\",up);canvas.addEventListener(\"lostpointercapture\",up);"],["let tapStart=null;\n  canvas.addEventListener","let tapStart=null;\n  const cancelTap=()=>{tapStart=null};\n  canvas.addEventListener(\"pointercancel\",cancelTap);\n  canvas.addEventListener(\"lostpointercapture\",cancelTap);\n  window.addEventListener(\"blur\",()=>{ptrs.clear();lastDist=0;lastMid=null;cancelTap();rdEnd();endMove()});\n  canvas.addEventListener"],["[\"pointerup\",\"pointercancel\"].forEach(t=>el.addEventListener(t,()=>{id=null}));","[\"pointerup\",\"pointercancel\",\"lostpointercapture\"].forEach(t=>el.addEventListener(t,e=>{if(e.pointerId===id)id=null}));"]]:
-              assert s.count(old) == 1, old
-              s = s.replace(old, new)
-          p.write_text(s)
-          PY
-          cd "$PROJECT_DIR"
-          node web_tests/test_bridge.js
       - name: Apply storage reliability fixes
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
           for path, pairs in [["app/src/main/java/com/blendx3d/studio/HybridActivity.kt",[["contentResolver.openOutputStream(uri)?.use { it.write(bytes) }","val stream = contentResolver.openOutputStream(uri, \"wt\") ?: error(\"Cannot open output file\")\n            stream.use { it.write(bytes) }"],["override fun saveFile(name: String, bytes: ByteArray) { pendingSave = bytes; saver.launch(name) }","override fun saveFile(name: String, bytes: ByteArray) {\n        if (pendingSave != null) { Toast.makeText(this, \"Finish the current export first\", Toast.LENGTH_SHORT).show(); return }\n        pendingSave = bytes\n        try { saver.launch(name) } catch (e: Exception) { pendingSave = null; Toast.makeText(this, \"Export failed: ${e.message}\", Toast.LENGTH_LONG).show() }\n    }"]]],["app/src/main/assets/index.html",[["t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)","t.oncomplete=()=>{d.close();ok(q&&q.result)};t.onabort=()=>{d.close();no(t.error||new Error(\"Transaction aborted\"))};t.onerror=()=>{d.close();no(t.error)}"],["async function auto(){try{flush();const d=snap(1);if(d===lastAuto)return;lastAuto=d;await put({id:AUTO,name:\"Last session (autosave)\",data:d,thumb:\"\",updated:Date.now()})}catch(e){}}","let autoBusy=false;async function auto(){if(autoBusy)return;autoBusy=true;try{flush();const d=snap(1);if(d===lastAuto)return;await put({id:AUTO,name:\"Last session (autosave)\",data:d,thumb:\"\",updated:Date.now()});lastAuto=d}catch(e){console.warn(\"Autosave failed\",e)}finally{autoBusy=false}}"],["async function autosave(){const d=snapStr();if(!d||d===last)return;last=d;try{const prev=await get(\"auto\");if(prev)await put({...prev,id:\"auto_prev\"});await put({id:\"auto\",t:Date.now(),data:d})}catch(e){}}","let versionBusy=false;async function autosave(){if(versionBusy)return;const d=snapStr();if(!d||d===last)return;versionBusy=true;try{const prev=await get(\"auto\");if(prev)await put({...prev,id:\"auto_prev\"});await put({id:\"auto\",t:Date.now(),data:d});last=d}catch(e){console.warn(\"Version autosave failed\",e)}finally{versionBusy=false}}"]]]]:
+              if path.endswith("index.html"): continue
               p = Path(os.environ["PROJECT_DIR"]) / path
               s = p.read_text()
               for old, new in pairs:
                   assert s.count(old) == 1, old
                   s = s.replace(old, new)
               p.write_text(s)
-          PY
-          cd "$PROJECT_DIR"
-          node web_tests/test_bridge.js
-      - name: Apply animation reliability fixes
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
-          s = p.read_text()
-          for old, new in [["R.vis.traverse(x=>x.geometry&&x.geometry.dispose())","R.vis.traverse(x=>{if(x.geometry)x.geometry.dispose();if(x.material)x.material.dispose()})"],["const t=b==a?0:(f-a)/(b-a);R.B.forEach","const t=b==a?0:Math.max(0,Math.min(1,(f-a)/(b-a)));R.B.forEach"],["fr+=(t-lt)/1000*fps;const L=clen();","fr+=Math.max(0,Math.min(100,t-lt))/1000*fps;const L=clen();"],["if(fr>L+1)fr=1+(fr-1)%L;","if(fr>=L+1)fr=1+(fr-1)%L;"]]:
-              assert s.count(old) == 1, old
-              s = s.replace(old, new)
-          p.write_text(s)
-          PY
-          cd "$PROJECT_DIR"
-          node web_tests/test_bridge.js
-      - name: Apply rendering resource cleanup
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
-          s = p.read_text()
-          for old, new in [["l.shadow.mapSize.set(2048,2048);","const q=/\\bBXMemory\\/low\\b/.test(navigator.userAgent||\"\")?1024:2048;if(l.shadow.map&&(l.shadow.mapSize.x!==q||l.shadow.mapSize.y!==q)){l.shadow.map.dispose();l.shadow.map=null}l.shadow.mapSize.set(q,q);"],["function env(on){const sc=BX.scene;if(!on){sc.environment=null;","let previewTarget=null;\nfunction env(on){const sc=BX.scene;if(!on){sc.environment=null;if(previewTarget){previewTarget.dispose();previewTarget=null;}"],["sc.environment=new T.PMREMGenerator(BX.renderer).fromEquirectangular(t).texture;","const gen=new T.PMREMGenerator(BX.renderer);let next;try{next=gen.fromEquirectangular(t)}finally{gen.dispose();t.dispose()}sc.environment=next.texture;if(previewTarget)previewTarget.dispose();previewTarget=next;"]]:
-              assert s.count(old) == 1, old
-              s = s.replace(old, new)
-          p.write_text(s)
-          PY
-          cd "$PROJECT_DIR"
-          node web_tests/test_bridge.js
-      - name: Apply compact mobile UI
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
-          s = p.read_text()
-          assert s.count("</body>") == 1
-          p.write_text(s.replace("</body>", "<style id=\"bx-phase31-mobile\">\n/* Phase 31: keep controls reachable on compact touch displays. */\n@media (pointer:coarse) {\n  body #tools { pointer-events:auto; touch-action:pan-y; overscroll-behavior:contain; overflow-y:auto; }\n  #hdr,#hdr2,#hdr3,#stat { touch-action:pan-x; overscroll-behavior-x:contain; }\n  #tree,#pmain,#ptabs,#log { touch-action:pan-y; overscroll-behavior:contain; }\n  #ptabs div { min-height:36px; flex-shrink:0; }\n  #tree .row .eye,#tree .row .rn { min-width:28px; min-height:32px; align-items:center; justify-content:center; }\n  #optmenu { max-width:calc(100vw - 16px); max-height:60vh; overflow-y:auto; touch-action:pan-y; box-sizing:border-box; }\n  #optmenu div { min-height:36px; box-sizing:border-box; }\n}\n@media (pointer:coarse) and (orientation:landscape) and (max-height:480px) {\n  body #tools { bottom:calc(var(--sbh) + 6px)!important; }\n  body #gizmo { gap:3px!important; }\n  body #navb { gap:4px!important; }\n  #mvp { max-height:45vh; overflow-y:auto; touch-action:pan-y; }\n}\n</style>\n</body>"))
-          PY
-          cd "$PROJECT_DIR"
-          node web_tests/test_bridge.js
-      - name: Remove Android startup network dependencies
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/assets/index.html"
-          s = p.read_text()
-          pairs = [
-              ('<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">', '<!-- Offline UI: use existing system font fallbacks. -->'),
-              ('window.THREE||document.write(', 'window.THREE||location.hostname==="appassets.androidplatform.net"||document.write('),
-              ('tp.textContent="Check your connection, then tap Retry."', 'tp.textContent=location.hostname==="appassets.androidplatform.net"?"Tap Retry. If the error persists, reinstall the app.":"Check your connection, then tap Retry."')
-          ]
-          for old, new in pairs:
-              assert s.count(old) == 1, old
-              s = s.replace(old, new)
-          p.write_text(s)
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
