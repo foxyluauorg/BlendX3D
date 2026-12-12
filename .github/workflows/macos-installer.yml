@@ -1,0 +1,49 @@
+name: macOS installer
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/macos-installer.yml'
+jobs:
+  dmg:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare desktop editor
+        run: |
+          mkdir -p desktop/editor
+          cp -R android-source/app/src/main/assets/. desktop/editor/
+          if [ ! -s desktop/editor/three.min.js ]; then
+            curl --fail --location --retry 3 https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js -o desktop/editor/three.min.js
+          fi
+          cat > desktop/package.json <<'EOF'
+          {"name":"blendx3d-studio","version":"3.1.0","main":"main.cjs","devDependencies":{"electron":"39.0.0","electron-builder":"26.0.12"},"build":{"appId":"com.blendx3d.studio.mac","productName":"BlendX3D Studio","mac":{"target":"dmg","identity":null,"category":"public.app-category.graphics-design"},"artifactName":"BlendX3D-Studio-${version}-${arch}.${ext}"}}
+          EOF
+          cat > desktop/main.cjs <<'EOF'
+          const {app,BrowserWindow,session}=require('electron');
+          const path=require('node:path');
+          function open(){
+            const win=new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:600,webPreferences:{contextIsolation:true,nodeIntegration:false,sandbox:true}});
+            win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+            win.webContents.on('will-navigate',e=>e.preventDefault());
+            win.loadFile(path.join(__dirname,'editor','index.html'));
+          }
+          app.whenReady().then(()=>{session.defaultSession.setPermissionRequestHandler((_w,_p,cb)=>cb(false));open();app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)open()})});
+          app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
+          EOF
+      - name: Package universal DMG
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install
+          npx electron-builder --mac dmg --universal
+          hdiutil verify dist/*.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlendX3D-macOS-installer
+          path: desktop/dist/*.dmg
+          if-no-files-found: error
