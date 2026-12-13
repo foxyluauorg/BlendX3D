@@ -80,6 +80,26 @@ jobs:
               s = s.replace(old,new)
           p.write_text(s)
           PY
+      - name: Avoid dual renderers on low-memory devices
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/blendx3d/studio/HybridActivity.kt"
+          s = p.read_text()
+          start = s.index("        val am = getSystemService(ActivityManager::class.java)")
+          end = s.index("        web = WebView(this).apply {", start)
+          detection = s[start:end]
+          s = s[:start] + s[end:]
+          marker = "        // Try OpenGL first on physical devices;"
+          assert s.count(marker) == 1
+          s = s.replace(marker, detection + marker)
+          old = 'if (!emulator && !gpuPrefs.getBoolean("native_pending_v2", false))'
+          assert s.count(old) == 1
+          s = s.replace(old, 'if (!lowMemoryDevice && !emulator && !gpuPrefs.getBoolean("native_pending_v2", false))')
+          s = s.replace("Native GPU skipped after interrupted startup or on emulator", "Native GPU skipped: low-memory device, emulator or interrupted startup")
+          p.write_text(s)
+          PY
       - name: Apply storage reliability fixes
         run: |
           python3 - <<'PY'
