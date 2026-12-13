@@ -96,6 +96,36 @@ jobs:
           PY
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+      - name: Repair and test version storage
+        run: |
+          cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/assets/index.html")
+          s = p.read_text()
+          for old, new in [["let dbp=null;const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open(\"bx_versions\",1);r.onupgradeneeded=()=>r.result.createObjectStore(\"v\",{keyPath:\"id\"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));","let dbp=null;const db=()=>{if(dbp)return dbp;const pending=new Promise((res,rej)=>{const r=indexedDB.open(\"bx_versions\",1);r.onupgradeneeded=()=>r.result.createObjectStore(\"v\",{keyPath:\"id\"});r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();if(dbp===pending)dbp=null};d.onclose=()=>{if(dbp===pending)dbp=null};res(d)};r.onerror=()=>rej(r.error)});dbp=pending;pending.catch(()=>{if(dbp===pending)dbp=null});return pending};"],["const tx=async(m,f)=>{const d=await db();return new Promise((res,rej)=>{const t=d.transaction(\"v\",m),s=t.objectStore(\"v\"),r=f(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};","const tx=async(m,f)=>{const d=await db();return new Promise((res,rej)=>{const t=d.transaction(\"v\",m);let r;t.oncomplete=()=>res(r&&r.result);t.onabort=()=>rej(t.error||new Error(\"Version transaction aborted\"));t.onerror=()=>rej(t.error||new Error(\"Version transaction failed\"));try{r=f(t.objectStore(\"v\"))}catch(e){try{t.abort()}catch(_){}rej(e)}})};"]]:
+              if s.count(new) == 1 and old not in s:
+                  continue
+              assert s.count(old) == 1, "Version storage source changed"
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
+          cat > web_tests/test_version_storage.js <<'JS'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+          const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
+          const start=html.indexOf('let dbp=null;const db='),end=html.indexOf('\nconst put=',start);
+          assert(start>=0&&end>start);
+          let opens=0,req,transaction,closed=0;
+          const connection={close(){closed++},transaction(){return transaction={objectStore(){return {}},abort(){this.onabort()}}}};
+          const context=vm.createContext({indexedDB:{open(){opens++;return req={}}}});
+          vm.runInContext(html.slice(start,end)+'\nthis.api={db,tx};',context);
+          (async()=>{const {db,tx}=context.api;let p=db();assert.equal(db(),p);req.error=new Error('open failed');req.onerror();await assert.rejects(p,/open failed/);p=db();assert.equal(opens,2);req.result=connection;req.onsuccess();await p;
+          let t=tx('readwrite',()=>({result:42}));await Promise.resolve();transaction.oncomplete();assert.equal(await t,42);
+          t=tx('readwrite',()=>({}));await Promise.resolve();transaction.onabort();await assert.rejects(t,/aborted/);
+          t=tx('readwrite',()=>{throw Error('callback failed')});await assert.rejects(t,/aborted|callback failed/);
+          connection.onversionchange();assert.equal(closed,1);p=db();assert.equal(opens,3);req.result=connection;req.onsuccess();await p;console.log('PASS: version storage regression checks');})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node web_tests/test_version_storage.js
       - name: Native geometry and JNI regression tests
         run: |
           cd "$PROJECT_DIR"
