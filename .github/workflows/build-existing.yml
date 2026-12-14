@@ -146,6 +146,38 @@ jobs:
           connection.onversionchange();assert.equal(closed,1);p=db();assert.equal(opens,3);req.result=connection;req.onsuccess();await p;console.log('PASS: version storage regression checks');})().catch(e=>{console.error(e);process.exitCode=1});
           JS
           node web_tests/test_version_storage.js
+      - name: Guard WebView renderer termination
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/blendx3d/studio/HybridActivity.kt"
+          s = p.read_text()
+          pairs = [
+              ("import android.view.ViewGroup", "import android.view.ViewGroup\nimport android.webkit.RenderProcessGoneDetail"),
+              ("    private var lastBack = 0L", "    private var lastBack = 0L\n    private var rendererGone = false"),
+              ("        web.webViewClient = object : WebViewClient() {", """        web.webViewClient = object : WebViewClient() {
+                  override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                      if (rendererGone) return true
+                      rendererGone = true
+                      Log.e(TAG, "WebView renderer terminated; crashed=${detail.didCrash()}")
+                      pendingFileCallback = null
+                      (view.parent as? ViewGroup)?.removeView(view)
+                      view.destroy()
+                      Toast.makeText(this@HybridActivity, "Editor closed. Reopen to restore saved work.", Toast.LENGTH_LONG).show()
+                      finish()
+                      return true
+                  }
+          """),
+              ("web.onResume();", "if (!rendererGone) web.onResume();"),
+              ("web.onPause();", "if (!rendererGone) web.onPause();"),
+              ("        web.destroy()", "        if (!rendererGone) web.destroy()"),
+          ]
+          for old, new in pairs:
+              assert s.count(old) == 1, old
+              s = s.replace(old, new)
+          p.write_text(s)
+          PY
       - name: Native geometry and JNI regression tests
         run: |
           cd "$PROJECT_DIR"
