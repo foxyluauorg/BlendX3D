@@ -226,13 +226,23 @@ jobs:
             diff -u /tmp/bx-start-pid /tmp/bx-resume-pid
             # Exercise repeated offline foreground recovery and record memory trends.
             for cycle in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 250 350 450 350 400; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -W -n com.blendx3d.studio/.HybridActivity; sleep 5; adb shell pidof com.blendx3d.studio > /tmp/bx-cycle-pid; diff -u /tmp/bx-start-pid /tmp/bx-cycle-pid; echo "Endurance cycle $cycle"; adb shell dumpsys meminfo com.blendx3d.studio | grep -E 'TOTAL PSS|TOTAL RSS|TOTAL SWAP' || true; done
+            # Verify the low-memory profile actually activated, not merely that startup survived.
+            adb logcat -d > /tmp/bx-startup-log.txt
+            grep -F "Low-memory viewport: true" /tmp/bx-startup-log.txt
+            # Simulate an abrupt app process loss while still offline.
+            adb shell am force-stop com.blendx3d.studio
+            adb shell am start -W -n com.blendx3d.studio/.HybridActivity
+            sleep 20
+            adb shell pidof com.blendx3d.studio > /tmp/bx-restart-pid
+            test -s /tmp/bx-restart-pid
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
             adb shell dumpsys meminfo com.blendx3d.studio
             adb shell dumpsys meminfo > /tmp/bx-system-memory.txt
             adb shell ps -A | grep -E 'blendx3d|sandboxed_process' || true
             adb shell screencap -p /sdcard/bx-startup.png
             mkdir -p "$GITHUB_WORKSPACE/test-output"
             adb pull /sdcard/bx-startup.png "$GITHUB_WORKSPACE/test-output/startup.png"
-            cp /tmp/bx-system-memory.txt "$GITHUB_WORKSPACE/test-output/"
+            cp /tmp/bx-system-memory.txt /tmp/bx-startup-log.txt "$GITHUB_WORKSPACE/test-output/"
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
             adb logcat -b crash -d > /tmp/bx-offline-crash.log
             cat /tmp/bx-offline-crash.log
