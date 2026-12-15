@@ -244,6 +244,29 @@ jobs:
             adb pull /sdcard/bx-startup.png "$GITHUB_WORKSPACE/test-output/startup.png"
             cp /tmp/bx-system-memory.txt /tmp/bx-startup-log.txt "$GITHUB_WORKSPACE/test-output/"
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
+            # Force a renderer-only crash through the debug WebView DevTools endpoint.
+            adb shell cat /proc/net/unix | grep -F "webview_devtools_remote_" > /tmp/bx-devtools-sockets
+            pid=$(cat /tmp/bx-restart-pid | tr -d '\r')
+            adb forward tcp:9222 "localabstract:webview_devtools_remote_$pid"
+            curl --fail --retry 5 --retry-delay 2 http://127.0.0.1:9222/json/list > /tmp/bx-targets.json
+            python3 -m pip install --quiet websocket-client
+            python3 - <<'PY'
+            import json, websocket
+            targets = json.load(open('/tmp/bx-targets.json'))
+            target = next(t for t in targets if t.get('type') == 'page' and '/assets/index.html' in t.get('url', ''))
+            ws = websocket.create_connection(target['webSocketDebuggerUrl'], timeout=10, suppress_origin=True)
+            ws.send(json.dumps({'id': 1, 'method': 'Page.crash'}))
+            ws.close()
+            PY
+            sleep 10
+            adb logcat -d > /tmp/bx-renderer-recovery.txt
+            cp /tmp/bx-renderer-recovery.txt "$GITHUB_WORKSPACE/test-output/"
+            grep -F "WebView renderer terminated" /tmp/bx-renderer-recovery.txt
+            adb forward --remove tcp:9222
+            adb shell am start -W -n com.blendx3d.studio/.HybridActivity
+            sleep 20
+            adb shell pidof com.blendx3d.studio
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
             adb logcat -b crash -d > /tmp/bx-offline-crash.log
             cat /tmp/bx-offline-crash.log
             if grep -q 'FATAL EXCEPTION\|Fatal signal' /tmp/bx-offline-crash.log; then exit 1; fi
