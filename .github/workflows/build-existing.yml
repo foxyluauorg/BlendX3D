@@ -146,6 +146,29 @@ jobs:
           connection.onversionchange();assert.equal(closed,1);p=db();assert.equal(opens,3);req.result=connection;req.onsuccess();await p;console.log('PASS: version storage regression checks');})().catch(e=>{console.error(e);process.exitCode=1});
           JS
           node web_tests/test_version_storage.js
+      - name: Apply and test atomic autosave
+        run: |
+          cd "$PROJECT_DIR"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/assets/index.html")
+          s = p.read_text()
+          old = "let versionBusy=false;async function autosave(){if(versionBusy)return;const d=snapStr();if(!d||d===last)return;versionBusy=true;try{const prev=await get(\"auto\");if(prev)await put({...prev,id:\"auto_prev\"});await put({id:\"auto\",t:Date.now(),data:d});last=d}catch(e){console.warn(\"Version autosave failed\",e)}finally{versionBusy=false}}"
+          new = "let versionBusy=false;async function autosave(){if(versionBusy)return;const d=snapStr();if(!d||d===last)return;versionBusy=true;try{await tx(\"readwrite\",s=>{const r=s.get(\"auto\");r.onsuccess=()=>{if(r.result)s.put({...r.result,id:\"auto_prev\"});s.put({id:\"auto\",t:Date.now(),data:d})};return r});last=d}catch(e){console.warn(\"Version autosave failed\",e)}finally{versionBusy=false}}"
+          assert s.count(old) == 1, "Autosave source changed"
+          p.write_text(s.replace(old, new))
+          PY
+          cat > web_tests/test_atomic_autosave.js <<'JS'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+          const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
+          const start=html.indexOf('let versionBusy=false;async function autosave()'),end=html.indexOf('\nsetInterval(autosave',start);
+          assert(start>=0&&end>start);
+          let scene='A',records=new Map(),fail=false,calls=0,warnings=0;
+          const ctx=vm.createContext({snapStr:()=>scene,console:{warn(){warnings++}},tx:async(mode,fn)=>{assert.equal(mode,'readwrite');calls++;const staged=new Map(records);const req={};fn({get(id){req.result=staged.get(id);return req},put(r){staged.set(r.id,r)}});req.onsuccess();if(fail)throw Error('abort');records=staged;}});
+          vm.runInContext('let last="";'+html.slice(start,end)+';this.save=autosave;',ctx);
+          (async()=>{await ctx.save();assert.equal(records.get('auto').data,'A');assert.equal(records.has('auto_prev'),false);scene='B';await ctx.save();assert.equal(records.get('auto_prev').data,'A');assert.equal(records.get('auto').data,'B');scene='C';fail=true;await ctx.save();assert.equal(records.get('auto').data,'B');assert.equal(records.get('auto_prev').data,'A');assert.equal(warnings,1);fail=false;await ctx.save();assert.equal(records.get('auto').data,'C');assert.equal(records.get('auto_prev').data,'B');await ctx.save();assert.equal(calls,4);console.log('PASS: atomic autosave mock rollback, retry, backup rotation and deduplication');})().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node web_tests/test_atomic_autosave.js
       - name: Guard WebView renderer termination
         run: |
           python3 - <<'PY'
