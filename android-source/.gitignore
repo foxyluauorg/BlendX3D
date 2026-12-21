@@ -4,3 +4,5 @@ build/
 local.properties
 *.iml
 app/.cxx/
+
+native-rust/target/

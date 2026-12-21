@@ -2,7 +2,7 @@ package com.blendx3d.studio.nativecore
 
 import com.blendx3d.studio.mesh.EditableMesh
 
-/** Kotlin face of the C++ geometry core (libbxcore.so). All methods are thread-safe. */
+/** Kotlin face of the hybrid Rust/C++ geometry core (libbxcore.so). All methods are thread-safe. */
 object NativeGeometry {
     @JvmField
     val available: Boolean = try { System.loadLibrary("bxcore"); true } catch (_: UnsatisfiedLinkError) { false }
@@ -26,6 +26,9 @@ object NativeGeometry {
     @JvmStatic external fun nativeCacheStats(): LongArray
     @JvmStatic external fun nativeLastError(): String
     @JvmStatic external fun nativeHasMeshopt(): Boolean
+    @JvmStatic external fun nativeHasRust(): Boolean
+
+    val hasRust: Boolean get() = available && nativeHasRust()
 
     val hasMeshopt: Boolean get() = available && nativeHasMeshopt()
     val lastError: String get() = if (available) nativeLastError() else "native library not loaded"

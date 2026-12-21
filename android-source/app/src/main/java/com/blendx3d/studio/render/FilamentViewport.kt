@@ -152,7 +152,7 @@ class FilamentViewport(context: Context) : SurfaceView(context), SurfaceHolder.C
         dyn.quality = View.QualityLevel.MEDIUM
         view.dynamicResolutionOptions = dyn
         val fr = Renderer.FrameRateOptions()
-        fr.interval = p.frameInterval
+        fr.interval = p.frameInterval.toFloat()
         renderer.setFrameRateOptions(fr)
         slowFrames = 0
     }

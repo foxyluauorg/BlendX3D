@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
+const start=html.indexOf('let dbp=null;const db='),end=html.indexOf('\nconst put=',start);
+assert(start>=0&&end>start);
+let opens=0,req,transaction,closed=0;
+const connection={close(){closed++},transaction(){return transaction={objectStore(){return {}},abort(){this.onabort()}}}};
+const context=vm.createContext({indexedDB:{open(){opens++;return req={}}}});
+vm.runInContext(html.slice(start,end)+'\nthis.api={db,tx};',context);
+(async()=>{const {db,tx}=context.api;let p=db();assert.equal(db(),p);req.error=new Error('open failed');req.onerror();await assert.rejects(p,/open failed/);p=db();assert.equal(opens,2);req.result=connection;req.onsuccess();await p;
+let t=tx('readwrite',()=>({result:42}));await Promise.resolve();transaction.oncomplete();assert.equal(await t,42);
+t=tx('readwrite',()=>({}));await Promise.resolve();transaction.onabort();await assert.rejects(t,/aborted/);
+t=tx('readwrite',()=>{throw Error('callback failed')});await assert.rejects(t,/aborted|callback failed/);
+connection.onversionchange();assert.equal(closed,1);p=db();assert.equal(opens,3);req.result=connection;req.onsuccess();await p;console.log('PASS: version storage regression checks');})().catch(e=>{console.error(e);process.exitCode=1});

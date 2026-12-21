@@ -15,6 +15,7 @@ void P(nativeCacheTrim)(JNIEnv*, jclass, jlong);
 jlongArray P(nativeCacheStats)(JNIEnv*, jclass);
 jstring P(nativeLastError)(JNIEnv*, jclass);
 jboolean P(nativeHasMeshopt)(JNIEnv*, jclass);
+jboolean P(nativeHasRust)(JNIEnv*, jclass);
 }
 static int fails = 0, runs = 0;
 #define CHECK(c) do { ++runs; if (!(c)) { ++fails; std::printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
@@ -71,6 +72,13 @@ int main() {
   CHECK(P(nativePick)(&env, k, F(env, {50, 50, 5}), F(env, {0, 0, -1}), F(env, cube), I(env, tri)) == nullptr);
   CHECK(P(nativePick)(&env, k, F(env, {0, 0, 5}), F(env, {0, 0, -1}), F(env, cube), I(env, {0, 1, 77})) == nullptr);
   CHECK(P(nativeHasMeshopt)(&env, k) == JNI_FALSE);  // host build has no meshoptimizer
+#ifdef BX_WITH_RUST
+  CHECK(P(nativeHasRust)(&env, k) == JNI_TRUE);
+  CHECK(P(nativeAnalyze)(&env, k, F(env, cube), I(env, {0, 100, 3}), I(env, {0, 1, 2})) == nullptr);
+  CHECK(P(nativeAnalyzeTriangles)(&env, k, F(env, {0,0,0,1,0,0,0,1,0,1}), nullptr, 0.f) == nullptr);
+#else
+  CHECK(P(nativeHasRust)(&env, k) == JNI_FALSE);
+#endif
   P(nativeLastError)(&env, k); CHECK(!env.lastString.empty());
   std::printf("%d JNI glue checks, %d failed\n", runs, fails);
   return fails ? 1 : 0;

@@ -6,6 +6,9 @@
 #include <vector>
 
 #include "bxcore.hpp"
+#ifdef BX_WITH_RUST
+#include "bx_rust.h"
+#endif
 
 namespace {
 bx::MeshCache gCache(96u << 20);
@@ -93,11 +96,19 @@ JNIEXPORT jintArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_n
   for (int32_t v : fs) if (v < 0) { gLastError = "negative faceStart"; return nullptr; }
   for (int32_t v : fi) if (v < 0) { gLastError = "negative face index"; return nullptr; }
   m.faceStart.assign(fs.begin(), fs.end()); m.faceIdx.assign(fi.begin(), fi.end());
+#ifdef BX_WITH_RUST
+  jint v[12];
+  if (!bxrust_analyze_poly(m.pos.data(), m.pos.size(), m.faceStart.data(), m.faceStart.size(),
+                           m.faceIdx.data(), m.faceIdx.size(), v)) {
+    gLastError = "Rust: invalid polygon mesh"; return nullptr;
+  }
+#else
   bx::HalfEdgeMesh he; std::string err;
   if (!he.build(m, &err)) { gLastError = err; return nullptr; }
   bx::TopologyInfo t = he.info();
   jint v[12] = {(jint)t.vertices, (jint)t.edges, (jint)t.faces, (jint)t.triangles, (jint)t.quads, (jint)t.ngons,
                 (jint)t.boundaryEdges, (jint)t.nonManifoldEdges, (jint)t.components, t.euler, t.closed ? 1 : 0, t.manifold ? 1 : 0};
+#endif
   jintArray out = env->NewIntArray(12);
   if (out) env->SetIntArrayRegion(out, 0, 12, v);
   return out;
@@ -109,12 +120,20 @@ JNIEXPORT jintArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_n
   if (!readF(env, positions, p)) { gLastError = "bad arguments"; return nullptr; }
   bool hasIdx = readI(env, indices, ix);
   for (int32_t v : ix) if (v < 0) { gLastError = "negative index"; return nullptr; }
+#ifdef BX_WITH_RUST
+  jint v[12];
+  if (!bxrust_analyze_triangles(p.data(), p.size(), reinterpret_cast<const uint32_t*>(ix.data()), ix.size(),
+                                hasIdx ? 1 : 0, weldEps, v)) {
+    gLastError = "Rust: invalid triangle mesh"; return nullptr;
+  }
+#else
   bx::TopologyInfo t; std::string err;
   if (!bx::analyzeTriangles(p.data(), p.size() / 3, hasIdx ? (const uint32_t*)ix.data() : nullptr, hasIdx ? ix.size() : 0, weldEps, &t, &err)) {
     gLastError = err; return nullptr;
   }
   jint v[12] = {(jint)t.vertices, (jint)t.edges, (jint)t.faces, (jint)t.triangles, (jint)t.quads, (jint)t.ngons,
                 (jint)t.boundaryEdges, (jint)t.nonManifoldEdges, (jint)t.components, t.euler, t.closed ? 1 : 0, t.manifold ? 1 : 0};
+#endif
   jintArray out = env->NewIntArray(12);
   if (out) env->SetIntArrayRegion(out, 0, 12, v);
   return out;
@@ -125,7 +144,13 @@ JNIEXPORT jbyteArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_
   std::vector<float> m, b;
   if (!readF(env, vp, m) || m.size() != 16 || !readF(env, aabbs, b) || b.size() % 6) { gLastError = "bad cull arguments"; return nullptr; }
   std::vector<uint8_t> out(b.size() / 6);
+#ifdef BX_WITH_RUST
+  if (!bxrust_cull(m.data(), b.data(), b.size(), out.data())) {
+    gLastError = "Rust: invalid frustum or bounds"; return nullptr;
+  }
+#else
   bx::cullAabbs(m.data(), b.data(), out.size(), out.data());
+#endif
   return toJava(env, out);
 }
 
@@ -137,7 +162,14 @@ JNIEXPORT jfloatArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry
   }
   for (int32_t v : ix) if (v < 0 || (size_t)v >= p.size() / 3) { gLastError = "pick index out of range"; return nullptr; }
   float t; uint32_t tri;
+#ifdef BX_WITH_RUST
+  const int status = bxrust_pick(o.data(), d.data(), p.data(), p.size(),
+                                reinterpret_cast<const uint32_t*>(ix.data()), ix.size(), &t, &tri);
+  if (status == 0) gLastError = "Rust: invalid ray mesh";
+  if (status != 1) return nullptr;
+#else
   if (!bx::rayMesh(o.data(), d.data(), p.data(), (const uint32_t*)ix.data(), ix.size() / 3, &t, &tri)) return nullptr;
+#endif
   jfloat r[2] = {t, (jfloat)tri};
   jfloatArray out = env->NewFloatArray(2);
   if (out) env->SetFloatArrayRegion(out, 0, 2, r);
@@ -153,6 +185,13 @@ JNIEXPORT jlongArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_
   return out;
 }
 JNIEXPORT jstring JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_nativeLastError(JNIEnv* env, jclass) { return env->NewStringUTF(gLastError.c_str()); }
+JNIEXPORT jboolean JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_nativeHasRust(JNIEnv*, jclass) {
+#ifdef BX_WITH_RUST
+  return JNI_TRUE;
+#else
+  return JNI_FALSE;
+#endif
+}
 JNIEXPORT jboolean JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_nativeHasMeshopt(JNIEnv*, jclass) {
 #ifdef BX_WITH_MESHOPT
   return JNI_TRUE;

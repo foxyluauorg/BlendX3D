@@ -1,3 +1,4 @@
+import java.net.URI
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -16,7 +17,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val filamentVersion = "1.56.4"
+val bxRust = providers.gradleProperty("bxRust").map { it.toBooleanStrict() }.orElse(true)
+val filamentVersion = "1.56.0"
 val threeUrl = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
 
 /**
@@ -36,7 +38,7 @@ abstract class FetchThree : DefaultTask() {
             localCopy.get().asFile.copyTo(target, overwrite = true)
         } else {
             logger.lifecycle("Downloading ${url.get()}")
-            val conn = java.net.URI(url.get()).toURL().openConnection().apply { connectTimeout = 20_000; readTimeout = 60_000 }
+            val conn = URI(url.get()).toURL().openConnection().apply { connectTimeout = 20_000; readTimeout = 60_000 }
             conn.getInputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
         }
         val text = target.readText()
@@ -54,10 +56,10 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 15
-        versionName = "3.1-safe"
+        versionName = "3.1-rust-preview"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         // c++_static: libbxcore has no C++ ABI boundary with other .so files, and this avoids a libc++_shared.so clash with Filament.
-        externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
+        externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static", "-DBX_WITH_RUST=${if (bxRust.get()) "ON" else "OFF"}") } }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     buildTypes {

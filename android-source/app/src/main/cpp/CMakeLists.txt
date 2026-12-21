@@ -26,3 +26,35 @@ endif()
 
 find_library(log-lib log)
 target_link_libraries(bxcore PRIVATE ${log-lib})
+
+# Phase 1: Rust handles topology, ray picking and frustum culling.
+# Keep a build-time C++ escape hatch while the migration is validated.
+option(BX_WITH_RUST "Build and link the Rust geometry core" ON)
+if(BX_WITH_RUST)
+  find_program(BX_CARGO cargo REQUIRED)
+  if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(BX_RUST_TARGET aarch64-linux-android)
+  elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
+    set(BX_RUST_TARGET armv7-linux-androideabi)
+  elseif(ANDROID_ABI STREQUAL "x86_64")
+    set(BX_RUST_TARGET x86_64-linux-android)
+  else()
+    message(FATAL_ERROR "Rust: unsupported Android ABI: ${ANDROID_ABI}")
+  endif()
+  get_filename_component(BX_RUST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../../native-rust" ABSOLUTE)
+  set(BX_RUST_OUT "${CMAKE_CURRENT_BINARY_DIR}/rust-target")
+  set(BX_RUST_LIB "${BX_RUST_OUT}/${BX_RUST_TARGET}/release/libblendx3d_core.a")
+  add_custom_command(OUTPUT "${BX_RUST_LIB}"
+    COMMAND "${BX_CARGO}" build --release --locked --offline
+          --manifest-path "${BX_RUST_DIR}/Cargo.toml"
+          --target "${BX_RUST_TARGET}" --target-dir "${BX_RUST_OUT}"
+    DEPENDS "${BX_RUST_DIR}/Cargo.toml" "${BX_RUST_DIR}/Cargo.lock" "${BX_RUST_DIR}/src/lib.rs"
+    VERBATIM)
+  add_custom_target(bxrust_build DEPENDS "${BX_RUST_LIB}")
+  add_library(bxrust STATIC IMPORTED GLOBAL)
+  set_target_properties(bxrust PROPERTIES IMPORTED_LOCATION "${BX_RUST_LIB}")
+  add_dependencies(bxrust bxrust_build)
+  add_dependencies(bxcore bxrust_build)
+  target_compile_definitions(bxcore PRIVATE BX_WITH_RUST=1)
+  target_link_libraries(bxcore PRIVATE bxrust dl m)
+endif()

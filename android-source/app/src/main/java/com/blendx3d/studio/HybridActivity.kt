@@ -1,6 +1,7 @@
 package com.blendx3d.studio
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -9,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ConsoleMessage
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -27,6 +29,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.blendx3d.studio.bridge.NativeBridge
+import com.blendx3d.studio.nativecore.NativeGeometry
 import com.blendx3d.studio.render.FilamentViewport
 import java.io.ByteArrayInputStream
 
@@ -41,6 +44,7 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: ByteArray? = null
     private var lastBack = 0L
+    private var rendererGone = false
 
     private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         pendingFileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
@@ -50,7 +54,8 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         val bytes = pendingSave; pendingSave = null
         if (uri == null || bytes == null) return@registerForActivityResult
         try {
-            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            val stream = contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open output file")
+            stream.use { it.write(bytes) }
             Toast.makeText(this, "Saved (${bytes.size / 1024} KB)", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) { Toast.makeText(this, "Save failed: ${t.message}", Toast.LENGTH_LONG).show() }
     }
@@ -58,16 +63,33 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Debug-only, inexpensive check of the actual Rust-backed JNI path.
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            try {
+                if (NativeGeometry.hasRust) {
+                    val result = NativeGeometry.nativeAnalyze(floatArrayOf(0f,0f,0f,1f,0f,0f,0f,1f,0f),
+                        intArrayOf(0,3), intArrayOf(0,1,2))
+                    check(result?.contentEquals(intArrayOf(3,3,1,1,0,0,3,0,1,1,0,1)) == true)
+                    Log.i("BXRust", "Rust geometry self-test: PASS")
+                } else Log.i("BXRust", "C++ compatibility geometry")
+            } catch (error: Throwable) {
+                Log.e("BXRust", "Rust geometry self-test: FAIL", error)
+            }
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars()); systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.rgb(61, 61, 61))
+        val am = getSystemService(ActivityManager::class.java)
+        val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val lowMemoryDevice = am.isLowRamDevice || info.totalMem <= 3L * 1024 * 1024 * 1024
+        Log.i(TAG, "Low-memory viewport: $lowMemoryDevice")
         // Try OpenGL first on physical devices; a persistent guard prevents native crash loops.
         val gpuPrefs = getSharedPreferences("bx_render", MODE_PRIVATE)
         val emulator = android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish")
-        if (!emulator && !gpuPrefs.getBoolean("native_pending_v2", false)) {
+        if (!lowMemoryDevice && !emulator && !gpuPrefs.getBoolean("native_pending_v2", false)) {
             gpuPrefs.edit().putBoolean("native_pending_v2", true).putBoolean("force_gl", true).commit()
             try {
                 Log.i(TAG, "Attempting native OpenGL initialization (guard v2)")
@@ -78,12 +100,14 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
                 viewport = null
             }
         } else {
-            Log.w(TAG, "Native GPU skipped after interrupted startup or on emulator")
+            Log.w(TAG, "Native GPU skipped: low-memory device, emulator or interrupted startup")
         }
 
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) WebView.setWebContentsDebuggingEnabled(true)
         web = WebView(this).apply {
             setBackgroundColor(Color.TRANSPARENT)  // lets the native viewport show through #view
             with(settings) {
+                userAgentString = userAgentString + if (lowMemoryDevice) " BXMemory/low" else " BXMemory/normal"
                 javaScriptEnabled = true
                 domStorageEnabled = true            // localStorage autosave used by the UI
                 allowFileAccess = false
@@ -99,6 +123,18 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         val assets = WebViewAssetLoader.Builder().setDomain(NativeBridge.HOST)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web.webViewClient = object : WebViewClient() {
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            if (rendererGone) return true
+            rendererGone = true
+            Log.e(TAG, "WebView renderer terminated; crashed=${detail.didCrash()}")
+            pendingFileCallback = null
+            (view.parent as? ViewGroup)?.removeView(view)
+            view.destroy()
+            Toast.makeText(this@HybridActivity, "Editor closed. Reopen to restore saved work.", Toast.LENGTH_LONG).show()
+            finish()
+            return true
+        }
+
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
                 val u = r.url
                 val bridgePath = u.path in listOf("/health", "/bridge/poll", "/bridge/result", "/")
@@ -134,17 +170,21 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
     }
 
     override fun openClassicEditor() { startActivity(Intent(this, MainActivity::class.java)) }
-    override fun saveFile(name: String, bytes: ByteArray) { pendingSave = bytes; saver.launch(name) }
+    override fun saveFile(name: String, bytes: ByteArray) {
+        if (pendingSave != null) { Toast.makeText(this, "Finish the current export first", Toast.LENGTH_SHORT).show(); return }
+        pendingSave = bytes
+        try { saver.launch(name) } catch (e: Exception) { pendingSave = null; Toast.makeText(this, "Export failed: ${e.message}", Toast.LENGTH_LONG).show() }
+    }
 
-    override fun onResume() { super.onResume(); web.onResume(); viewport?.resume() }
-    override fun onPause() { viewport?.pause(); web.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); if (!rendererGone) web.onResume(); viewport?.resume() }
+    override fun onPause() { viewport?.pause(); if (!rendererGone) web.onPause(); super.onPause() }
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) bridge?.trimMemory()
     }
     override fun onDestroy() {
         bridge?.destroy()
-        web.destroy()
+        if (!rendererGone) web.destroy()
         viewport?.destroy()
         super.onDestroy()
     }
