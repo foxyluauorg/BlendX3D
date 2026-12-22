@@ -1,4 +1,4 @@
-# BlendX3D Rust preview — phase 2
+# BlendX3D Rust preview — phase 3
 
 Based on the V3.1 CI/offline source archive. This is an incremental native
 engine migration, not a new editor or a complete rewrite.
@@ -70,3 +70,15 @@ passes low-memory device interaction, offline editing and recovery tests.
 1. Editable mesh operations, sculpting, modifiers and undo/redo.
 2. Asset and project IO, animation and rigging algorithms.
 3. Evaluate a native Rust graphics/UI stack only after parity is demonstrated.
+
+## Classic editor integration
+
+The classic Kotlin editor uses Rust for per-face extrusion and inset positions,
+draw/grab/inflate/smooth/crease deformation, and smoothstep interpolation of two
+transform keys. Kotlin still handles selection, new faces and UVs, brush symmetry,
+key lookup, and undo. Classic mode uses the existing Kotlin algorithms if the
+Rust path is disabled or returns null. The WebView has independent editing tools.
+The debug startup test now checks extrusion and triangle GLB creation too.
+
+Run bash native_tests/run_rust_tests.sh with Rust, Python 3 and a C++17 compiler.
+The independent GLB check decodes the JNI output using Python's standard library.

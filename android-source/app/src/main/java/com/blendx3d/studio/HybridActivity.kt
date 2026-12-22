@@ -70,6 +70,12 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
                     val result = NativeGeometry.nativeAnalyze(floatArrayOf(0f,0f,0f,1f,0f,0f,0f,1f,0f),
                         intArrayOf(0,3), intArrayOf(0,1,2))
                     check(result?.contentEquals(intArrayOf(3,3,1,1,0,0,3,0,1,1,0,1)) == true)
+                    val tri = floatArrayOf(0f,0f,0f,1f,0f,0f,0f,1f,0f)
+                    val moved = checkNotNull(NativeGeometry.nativeEdit(0, tri, null, null, floatArrayOf(0.5f)))
+                    check(moved.size == 9 && moved[2] == 0.5f)
+                    val glb = checkNotNull(NativeGeometry.nativeBuildGlbTriangles(0L, 0L, moved, null,
+                        40f, 0f, floatArrayOf(1f,1f,1f,1f,0f,0.5f), true))
+                    check(glb.size > 28 && String(glb, 0, 4, Charsets.US_ASCII) == "glTF")
                     Log.i("BXRust", "Rust geometry self-test: PASS")
                 } else Log.i("BXRust", "C++ compatibility geometry")
             } catch (error: Throwable) {

@@ -1,6 +1,7 @@
 package com.blendx3d.studio.animation
 
 import com.blendx3d.studio.engine.Vec3
+import com.blendx3d.studio.nativecore.NativeGeometry
 
 data class Keyframe(
     val frame: Int,
@@ -48,6 +49,14 @@ object AnimationEngine {
         val k0 = keyframes[prevFrame]!!
         val k1 = keyframes[nextFrame]!!
         val rawT = (frame - prevFrame).toFloat() / (nextFrame - prevFrame).toFloat()
+        if (NativeGeometry.hasRust) {
+            val keys = NativeGeometry.pack(listOf(k0.position, k0.rotation, k0.scale,
+                k1.position, k1.rotation, k1.scale))
+            NativeGeometry.nativeEdit(2, keys, null, null, floatArrayOf(rawT))?.let {
+                return Triple(NativeGeometry.vector(it, 0), NativeGeometry.vector(it, 1),
+                    NativeGeometry.vector(it, 2))
+            }
+        }
         val smoothT = rawT * rawT * (3f - 2f * rawT)
         return Triple(
             k0.position.lerp(k1.position, smoothT),

@@ -1,6 +1,7 @@
 package com.blendx3d.studio.nativecore
 
 import com.blendx3d.studio.mesh.EditableMesh
+import com.blendx3d.studio.engine.Vec3
 
 /** Kotlin face of the hybrid Rust/C++ geometry core (libbxcore.so). All methods are thread-safe. */
 object NativeGeometry {
@@ -27,6 +28,21 @@ object NativeGeometry {
     @JvmStatic external fun nativeLastError(): String
     @JvmStatic external fun nativeHasMeshopt(): Boolean
     @JvmStatic external fun nativeHasRust(): Boolean
+
+    @JvmStatic external fun nativeEdit(op: Int, input: FloatArray, normals: FloatArray?,
+        edges: IntArray?, args: FloatArray): FloatArray?
+
+    fun pack(points: List<Vec3>): FloatArray {
+        val data = FloatArray(3 * points.size)
+        points.forEachIndexed { i, v ->
+            data[i*3] = v.x
+            data[i*3+1] = v.y
+            data[i*3+2] = v.z
+        }
+        return data
+    }
+
+    fun vector(data: FloatArray, i: Int) = Vec3(data[i*3], data[i*3+1], data[i*3+2])
 
     val hasRust: Boolean get() = available && nativeHasRust()
 

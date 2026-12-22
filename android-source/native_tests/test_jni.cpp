@@ -6,6 +6,7 @@
 #include <cstdio>
 #define P(n) Java_com_blendx3d_studio_nativecore_NativeGeometry_##n
 extern "C" {
+jfloatArray P(nativeEdit)(JNIEnv*, jclass, jint, jfloatArray, jfloatArray, jintArray, jfloatArray);
 jbyteArray P(nativeBuildGlbTriangles)(JNIEnv*, jclass, jlong, jlong, jfloatArray, jintArray, jfloat, jfloat, jfloatArray, jboolean);
 jbyteArray P(nativeBuildGlbPoly)(JNIEnv*, jclass, jlong, jlong, jfloatArray, jintArray, jintArray, jfloat, jfloatArray, jboolean);
 jintArray P(nativeAnalyze)(JNIEnv*, jclass, jfloatArray, jintArray, jintArray);
@@ -33,6 +34,13 @@ int main() {
   auto g = P(nativeBuildGlbPoly)(&env, k, 42, 1, F(env, cube), I(env, fs), I(env, fi), 40.f, mat, JNI_TRUE);
   CHECK(g != nullptr && rd32(&g->data[0]) == 0x46546C67 && rd32(&g->data[8]) == g->data.size());
 #ifdef BX_WITH_RUST
+  auto face = F(env, {0,0,0,1,0,0,0,1,0});
+  auto moved = P(nativeEdit)(&env,k,0,face,nullptr,nullptr,F(env,{0.5f}));
+  float z = 0;
+  if (moved) env.GetFloatArrayRegion(moved,2,1,&z);
+  CHECK(moved && z == 0.5f);
+  CHECK(!P(nativeEdit)(&env,k,13,face,face,I(env,{0,3}),F(env,{0,0,0,0,0,0,1,1,0})));
+  CHECK(P(nativeEdit)(&env,k,2,F(env,std::vector<float>(18)),nullptr,nullptr,F(env,{0.5f})));
   CHECK(g && std::string(g->data.begin(), g->data.end()).find("BlendX3D Rust") != std::string::npos);
   if (g && std::getenv("BX_TEST_GLB")) {
     std::ofstream file(std::getenv("BX_TEST_GLB"), std::ios::binary);

@@ -2,6 +2,7 @@ package com.blendx3d.studio.mesh
 
 import com.blendx3d.studio.engine.Vec2
 import com.blendx3d.studio.engine.Vec3
+import com.blendx3d.studio.nativecore.NativeGeometry
 import kotlin.math.abs
 
 object MeshOperations {
@@ -25,8 +26,12 @@ object MeshOperations {
             val oldIndices = face.toList()
             val newIndices = ArrayList<Int>(oldIndices.size)
 
-            for (vi in oldIndices) {
-                val p = mesh.vertices[vi] + offset
+            val edited = if (NativeGeometry.hasRust) {
+                NativeGeometry.nativeEdit(0, NativeGeometry.pack(oldIndices.map { mesh.vertices[it] }),
+                    null, null, floatArrayOf(distance))
+            } else null
+            for ((index, vi) in oldIndices.withIndex()) {
+                val p = edited?.let { NativeGeometry.vector(it, index) } ?: (mesh.vertices[vi] + offset)
                 val uv = mesh.uvs[vi].copyVec()
                 val newIdx = mesh.vertices.size
                 mesh.vertices.add(p)
@@ -67,8 +72,12 @@ object MeshOperations {
             val oldIndices = face.toList()
             val innerIndices = ArrayList<Int>(oldIndices.size)
 
-            for (vi in oldIndices) {
-                val p = mesh.vertices[vi].lerp(center, clamped)
+            val edited = if (NativeGeometry.hasRust) {
+                NativeGeometry.nativeEdit(1, NativeGeometry.pack(oldIndices.map { mesh.vertices[it] }),
+                    null, null, floatArrayOf(clamped))
+            } else null
+            for ((index, vi) in oldIndices.withIndex()) {
+                val p = edited?.let { NativeGeometry.vector(it, index) } ?: (mesh.vertices[vi].lerp(center, clamped))
                 val uv = mesh.uvs[vi].copyVec()
                 val newIdx = mesh.vertices.size
                 mesh.vertices.add(p)

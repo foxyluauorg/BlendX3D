@@ -48,7 +48,7 @@ if(BX_WITH_RUST)
     COMMAND "${BX_CARGO}" build --release --locked --offline
           --manifest-path "${BX_RUST_DIR}/Cargo.toml"
           --target "${BX_RUST_TARGET}" --target-dir "${BX_RUST_OUT}"
-    DEPENDS "${BX_RUST_DIR}/Cargo.toml" "${BX_RUST_DIR}/Cargo.lock" "${BX_RUST_DIR}/src/lib.rs" "${BX_RUST_DIR}/src/export.rs"
+    DEPENDS "${BX_RUST_DIR}/Cargo.toml" "${BX_RUST_DIR}/Cargo.lock" "${BX_RUST_DIR}/src/lib.rs" "${BX_RUST_DIR}/src/export.rs" "${BX_RUST_DIR}/src/edit.rs"
     VERBATIM)
   add_custom_target(bxrust_build DEPENDS "${BX_RUST_LIB}")
   add_library(bxrust STATIC IMPORTED GLOBAL)

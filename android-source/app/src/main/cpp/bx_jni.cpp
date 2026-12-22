@@ -235,3 +235,21 @@ JNIEXPORT jboolean JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_na
 }
 
 }  // extern "C"
+
+#ifdef BX_WITH_RUST
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_nativeEdit(
+    JNIEnv* env, jclass, jint op, jfloatArray input, jfloatArray normals, jintArray edges, jfloatArray args) {
+  std::vector<float> p, n, a;
+  std::vector<int32_t> e;
+  if (!readF(env, input, p) || !readF(env, args, a)) return nullptr;
+  if (normals) readF(env, normals, n);
+  if (edges) readI(env, edges, e);
+  std::vector<float> result(op == 2 ? 9 : p.size());
+  if (!bxrust_edit(op, p.data(), p.size(), n.data(), n.size(),
+      reinterpret_cast<const uint32_t*>(e.data()), e.size(), a.data(), a.size(),
+      result.data(), result.size())) return nullptr;
+  auto output = env->NewFloatArray(static_cast<jsize>(result.size()));
+  if (output && !result.empty()) env->SetFloatArrayRegion(output, 0, static_cast<jsize>(result.size()), result.data());
+  return output;
+}
+#endif

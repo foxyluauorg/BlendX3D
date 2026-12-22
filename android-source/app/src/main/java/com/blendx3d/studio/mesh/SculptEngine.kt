@@ -1,6 +1,7 @@
 package com.blendx3d.studio.mesh
 
 import com.blendx3d.studio.engine.Vec3
+import com.blendx3d.studio.nativecore.NativeGeometry
 
 enum class SculptBrushType(val displayName: String) {
     DRAW("Draw"),
@@ -48,6 +49,34 @@ object SculptEngine {
         delta: Vec3,
         settings: SculptSettings
     ): Boolean {
+        if (NativeGeometry.hasRust) {
+            val operation = when (settings.brushType) {
+                SculptBrushType.DRAW -> 10
+                SculptBrushType.GRAB -> 11
+                SculptBrushType.INFLATE -> 12
+                SculptBrushType.SMOOTH -> 13
+                SculptBrushType.CREASE -> 14
+            }
+            val edges = neighbors?.let { adj ->
+                val pairs = ArrayList<Int>()
+                adj.forEachIndexed { i, ring ->
+                    for (j in ring) if (i < j) {
+                        pairs.add(i)
+                        pairs.add(j)
+                    }
+                }
+                pairs.toIntArray()
+            }
+            val args = floatArrayOf(center.x, center.y, center.z, delta.x, delta.y, delta.z,
+                settings.radius, settings.strength, if (settings.invert) 1f else 0f)
+            val before = NativeGeometry.pack(mesh.vertices)
+            val after = NativeGeometry.nativeEdit(operation, before, NativeGeometry.pack(normals), edges, args)
+            if (after != null) {
+                if (before.contentEquals(after)) return false
+                for (i in mesh.vertices.indices) mesh.vertices[i] = NativeGeometry.vector(after, i)
+                return true
+            }
+        }
         val r = settings.radius.coerceAtLeast(0.05f)
         val sign = if (settings.invert) -1f else 1f
         val str = settings.strength.coerceIn(0.01f, 1.5f)

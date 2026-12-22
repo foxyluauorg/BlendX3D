@@ -17,3 +17,5 @@ using BxOptimize = void (*)(uint32_t*, size_t, size_t);
 using BxEmit = void (*)(void*, const uint8_t*, size_t, int32_t);
 extern "C" int32_t bxrust_glb(const float*, size_t, const uint32_t*, size_t,
     const uint32_t*, size_t, int32_t, float, float, const float*, BxOptimize, void*, BxEmit);
+extern "C" int32_t bxrust_edit(int32_t, const float*, size_t, const float*, size_t,
+    const uint32_t*, size_t, const float*, size_t, float*, size_t);
