@@ -1,3 +1,5 @@
+#include <cstdlib>
+#include <fstream>
 // Exercises the REAL bx_jni.cpp glue (marshalling, validation, cache) through the mock JNIEnv.
 #include <jni.h>
 #include <cmath>
@@ -30,6 +32,17 @@ int main() {
   // poly -> GLB
   auto g = P(nativeBuildGlbPoly)(&env, k, 42, 1, F(env, cube), I(env, fs), I(env, fi), 40.f, mat, JNI_TRUE);
   CHECK(g != nullptr && rd32(&g->data[0]) == 0x46546C67 && rd32(&g->data[8]) == g->data.size());
+#ifdef BX_WITH_RUST
+  CHECK(g && std::string(g->data.begin(), g->data.end()).find("BlendX3D Rust") != std::string::npos);
+  if (g && std::getenv("BX_TEST_GLB")) {
+    std::ofstream file(std::getenv("BX_TEST_GLB"), std::ios::binary);
+    file.write(reinterpret_cast<const char*>(g->data.data()), g->data.size());
+    CHECK(file.good());
+  }
+  CHECK(P(nativeBuildGlbTriangles)(&env, k, 0, 1, F(env, cube), I(env, {}), 40.f, 0.f, mat, JNI_TRUE) == nullptr);
+  auto triGlb = P(nativeBuildGlbTriangles)(&env, k, 0, 1, F(env, cube), I(env, {0,1,2}), 40.f, 0.f, mat, JNI_TRUE);
+  CHECK(triGlb && std::string(triGlb->data.begin(), triGlb->data.end()).find("BlendX3D Rust") != std::string::npos);
+#endif
   // cache hit: same id/revision/options returns identical bytes; stats show one entry
   auto g2 = P(nativeBuildGlbPoly)(&env, k, 42, 1, F(env, cube), I(env, fs), I(env, fi), 40.f, mat, JNI_TRUE);
   CHECK(g2 && g2->data == g->data);

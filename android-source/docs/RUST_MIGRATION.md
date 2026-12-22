@@ -1,4 +1,4 @@
-# BlendX3D Rust preview — phase 1
+# BlendX3D Rust preview — phase 2
 
 Based on the V3.1 CI/offline source archive. This is an incremental native
 engine migration, not a new editor or a complete rewrite.
@@ -13,6 +13,14 @@ The Android CMake build defaults to Rust enabled. Kotlin still loads
 - Triangle topology and spatial-grid vertex welding.
 - Column-major frustum / AABB visibility.
 - Nearest ray/triangle intersection.
+- Indexed triangles, triangle soup and polygon triangulation by projected ear clipping.
+- Area-weighted normals, crease splitting and GLB 2.0 mesh encoding with PBR factors.
+- Vertex fetch remapping after the optional meshoptimizer cache pass.
+
+The two native GLB calls use Rust by default. JNI copies output synchronously
+into the existing cache. The editor's separate web export paths are unchanged.
+Simple polygons without holes are supported. Invalid polygons may fail to
+triangulate. Very large polygons and meshes need on-device memory profiling.
 
 No Rust dependency crates are needed. The C ABI uses caller-owned buffers and
 checked slice lengths; the caller must ensure pointers are valid and outputs do
@@ -21,7 +29,7 @@ memory safety for the remaining JNI/C++ code is made. The Rust culling pass is
 single-threaded initially, so benchmark it against the existing parallel C++
 implementation before claiming a performance gain.
 
-GLB export, crease normals, meshoptimizer, renderer (Filament/Three.js),
+The meshoptimizer cache pass, renderer (Filament/Three.js),
 project format, Kotlin and HTML UI remain unchanged. The C++ implementations
 are retained as a build-time rollback. New Rust builds report
 `NativeGeometry.hasRust == true`. Invalid non-finite geometry is rejected by
@@ -59,7 +67,6 @@ passes low-memory device interaction, offline editing and recovery tests.
 
 ## Next migration phases
 
-1. Triangulation, render buffers, smooth/crease normals and GLB serialization.
-2. Editable mesh operations, sculpting, modifiers and undo/redo.
-3. Asset and project IO, animation and rigging algorithms.
-4. Evaluate a native Rust graphics/UI stack only after parity is demonstrated.
+1. Editable mesh operations, sculpting, modifiers and undo/redo.
+2. Asset and project IO, animation and rigging algorithms.
+3. Evaluate a native Rust graphics/UI stack only after parity is demonstrated.

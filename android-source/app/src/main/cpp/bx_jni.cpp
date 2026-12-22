@@ -8,6 +8,9 @@
 #include "bxcore.hpp"
 #ifdef BX_WITH_RUST
 #include "bx_rust.h"
+#ifdef BX_WITH_MESHOPT
+#include <meshoptimizer.h>
+#endif
 #endif
 
 namespace {
@@ -47,6 +50,27 @@ uint64_t cacheRev(uint64_t revision, const bx::BuildOptions& o) {
   h = fnv(h, &o.creaseDeg, 4); h = fnv(h, &o.weldEps, 4); h = fnv(h, &o.optimize, 1); h = fnv(h, &o.material, sizeof o.material);
   return h;
 }
+#ifdef BX_WITH_RUST
+bool rustGlb(const std::vector<float>& p, const std::vector<int32_t>& starts,
+             const std::vector<int32_t>& indices, int mode, const bx::BuildOptions& opt,
+             std::vector<uint8_t>& out) {
+  const auto& m = opt.material;
+  const float mat[] = {m.rgba[0], m.rgba[1], m.rgba[2], m.rgba[3], m.metallic, m.roughness};
+  BxOptimize reorder = nullptr;
+#ifdef BX_WITH_MESHOPT
+  if (opt.optimize) reorder = [](uint32_t* t, size_t n, size_t vertices) {
+    meshopt_optimizeVertexCache(t, t, n, vertices);
+  };
+#endif
+  auto emit = [](void* ctx, const uint8_t* data, size_t len, int32_t ok) {
+    if (ok) static_cast<std::vector<uint8_t>*>(ctx)->assign(data, data + len);
+    else gLastError.assign(reinterpret_cast<const char*>(data), len);
+  };
+  return bxrust_glb(p.data(), p.size(), reinterpret_cast<const uint32_t*>(starts.data()),
+      starts.size(), reinterpret_cast<const uint32_t*>(indices.data()), indices.size(),
+      mode, opt.creaseDeg, opt.weldEps, mat, reorder, &out, emit);
+}
+#endif
 }  // namespace
 
 extern "C" {
@@ -60,10 +84,15 @@ JNIEXPORT jbyteArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_
   bool hasIdx = readI(env, indices, idx);
   uint64_t rk = cacheRev((uint64_t)revision, opt);
   if (id != 0) if (auto hit = gCache.get((uint64_t)id, rk)) return toJava(env, *hit);
-  std::vector<uint8_t> glb; std::string err;
+  std::vector<uint8_t> glb;
+#ifdef BX_WITH_RUST
+  if (!rustGlb(pos, {}, idx, hasIdx ? 1 : 0, opt, glb)) return nullptr;
+#else
+  std::string err;
   bool ok = bx::buildGlbFromTriangles(pos.data(), pos.size() / 3, hasIdx ? (const uint32_t*)idx.data() : nullptr,
                                       hasIdx ? idx.size() : 0, opt, glb, nullptr, &err);
   if (!ok) { gLastError = err; return nullptr; }
+#endif
   jbyteArray out = toJava(env, glb);
   if (id != 0) gCache.put((uint64_t)id, rk, std::move(glb));
   return out;
@@ -79,11 +108,16 @@ JNIEXPORT jbyteArray JNICALL Java_com_blendx3d_studio_nativecore_NativeGeometry_
   }
   for (int32_t v : fs) if (v < 0) { gLastError = "negative faceStart"; return nullptr; }
   for (int32_t v : fi) if (v < 0) { gLastError = "negative face index"; return nullptr; }
-  m.faceStart.assign(fs.begin(), fs.end()); m.faceIdx.assign(fi.begin(), fi.end());
-  uint64_t rk = cacheRev((uint64_t)revision, opt);
+  uint64_t rk = cacheRev((uint64_t)revision, opt) ^ 0x504f4c59ULL;
   if (id != 0) if (auto hit = gCache.get((uint64_t)id, rk)) return toJava(env, *hit);
-  std::vector<uint8_t> glb; std::string err;
+  std::vector<uint8_t> glb;
+#ifdef BX_WITH_RUST
+  if (!rustGlb(m.pos, fs, fi, 2, opt, glb)) return nullptr;
+#else
+  m.faceStart.assign(fs.begin(), fs.end()); m.faceIdx.assign(fi.begin(), fi.end());
+  std::string err;
   if (!bx::buildGlbFromPoly(m, opt, glb, nullptr, &err)) { gLastError = err; return nullptr; }
+#endif
   jbyteArray out = toJava(env, glb);
   if (id != 0) gCache.put((uint64_t)id, rk, std::move(glb));
   return out;

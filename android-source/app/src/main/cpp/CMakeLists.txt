@@ -27,7 +27,7 @@ endif()
 find_library(log-lib log)
 target_link_libraries(bxcore PRIVATE ${log-lib})
 
-# Phase 1: Rust handles topology, ray picking and frustum culling.
+# Rust handles topology, picking, culling and GLB generation.
 # Keep a build-time C++ escape hatch while the migration is validated.
 option(BX_WITH_RUST "Build and link the Rust geometry core" ON)
 if(BX_WITH_RUST)
@@ -48,7 +48,7 @@ if(BX_WITH_RUST)
     COMMAND "${BX_CARGO}" build --release --locked --offline
           --manifest-path "${BX_RUST_DIR}/Cargo.toml"
           --target "${BX_RUST_TARGET}" --target-dir "${BX_RUST_OUT}"
-    DEPENDS "${BX_RUST_DIR}/Cargo.toml" "${BX_RUST_DIR}/Cargo.lock" "${BX_RUST_DIR}/src/lib.rs"
+    DEPENDS "${BX_RUST_DIR}/Cargo.toml" "${BX_RUST_DIR}/Cargo.lock" "${BX_RUST_DIR}/src/lib.rs" "${BX_RUST_DIR}/src/export.rs"
     VERBATIM)
   add_custom_target(bxrust_build DEPENDS "${BX_RUST_LIB}")
   add_library(bxrust STATIC IMPORTED GLOBAL)

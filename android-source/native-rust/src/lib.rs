@@ -1,8 +1,9 @@
-//! BlendX3D Rust geometry kernel, phase 1. No external crates.
+//! BlendX3D Rust geometry kernel, phase 2. No external crates.
 //! Safe algorithms; raw pointers are confined to the C ABI boundary.
 #![deny(unsafe_op_in_unsafe_fn)]
 use std::collections::{HashMap, HashSet};
 use std::slice;
+pub mod export;
 
 type Result<T> = std::result::Result<T, &'static str>;
 pub type Topology = [i32; 12];
