@@ -211,7 +211,7 @@ jobs:
       - name: Package repaired source
         run: |
           cd "$PROJECT_DIR"
-          zip -qr "$GITHUB_WORKSPACE/BlendX3D-V3.1-Repaired-Source.zip" . -x '*/build/*' '*/.gradle/*' '.gradle/*' 'local.properties'
+          zip -qr "$GITHUB_WORKSPACE/BlendX3D-V3.1-Repaired-Source.zip" . -x '*.zip' '*/build/*' '*/.gradle/*' '.gradle/*' 'local.properties'
       - uses: actions/upload-artifact@v4
         with:
           name: BlendX3D-V3.1-Repaired-Source
