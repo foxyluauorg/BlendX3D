@@ -15,7 +15,7 @@ The Android project on `main` is present under `android-source/`. The older note
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source, applies the documented compatibility/reliability patches, runs JavaScript and native regression tests, compiles the debug APK, and runs an Android emulator smoke/endurance/offline/renderer-recovery test.
 
-The most recent successful main-branch build at the time of this update is run [52334197996](https://github.com/foxyluauorg/BlendX3D/actions/runs/49599511899), commit `9125e387f3426aafa329b8f8b85fca44c0d4c4d6`. Its APK and repaired-source artifacts are available from that run's Actions artifacts. The repaired-source packaging step excludes nested ZIP files so the artifact contains the project tree directly.
+The latest successful main-branch build before this documentation update is run [52356282367](https://github.com/foxyluauorg/BlendX3D/actions/runs/52356282367), commit `cb4a09f6c9b175271c8b7026bf2aa7766e3ab9cb`. Its APK, startup diagnostics and repaired-source artifacts are available from that run's Actions artifacts. The source artifact currently contains a ZIP nested inside the Actions ZIP; the workflow is being updated to upload the project directory directly so users can extract one archive.
 
 ## Rust preview
 
