@@ -210,12 +210,13 @@ jobs:
           bash native_tests/run_tests.sh
       - name: Package repaired source
         run: |
+          mkdir -p "$GITHUB_WORKSPACE/repaired-source"
           cd "$PROJECT_DIR"
-          zip -qr "$GITHUB_WORKSPACE/BlendX3D-V3.1-Repaired-Source.zip" . -x '*.zip' '*/build/*' '*/.gradle/*' '.gradle/*' 'local.properties'
+          rsync -a --exclude='*.zip' --exclude='*/build/' --exclude='*/.gradle/' --exclude='.gradle/' --exclude='local.properties' ./ "$GITHUB_WORKSPACE/repaired-source/"
       - uses: actions/upload-artifact@v4
         with:
           name: BlendX3D-V3.1-Repaired-Source
-          path: BlendX3D-V3.1-Repaired-Source.zip
+          path: repaired-source/
           if-no-files-found: error
       - name: Compile APK
         run: |
