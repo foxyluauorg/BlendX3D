@@ -10,13 +10,14 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import java.io.File
+import java.net.URI
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
-val filamentVersion = "1.56.4"
+val filamentVersion = "1.56.0"
 val threeUrl = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"
 
 /**
@@ -36,7 +37,7 @@ abstract class FetchThree : DefaultTask() {
             localCopy.get().asFile.copyTo(target, overwrite = true)
         } else {
             logger.lifecycle("Downloading ${url.get()}")
-            val conn = java.net.URI(url.get()).toURL().openConnection().apply { connectTimeout = 20_000; readTimeout = 60_000 }
+            val conn = URI(url.get()).toURL().openConnection().apply { connectTimeout = 20_000; readTimeout = 60_000 }
             conn.getInputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
         }
         val text = target.readText()
