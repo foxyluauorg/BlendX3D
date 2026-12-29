@@ -15,7 +15,7 @@ The Android project on `main` is present under `android-source/`. The older note
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source, applies the documented compatibility/reliability patches, runs JavaScript and native regression tests, compiles the debug APK, and runs an Android emulator smoke/endurance/offline/renderer-recovery test.
 
-The latest verified main-branch build is [run 52376296084](https://github.com/foxyluauorg/BlendX3D/actions/runs/52376296084), commit `e25fdc0b3ad78fe4220231cddabd0ef5ddad41e7`. Its APK, startup diagnostics and repaired-source artifacts are available from that run's Actions artifacts. The repaired-source artifact is a flat project tree (69 files), not a ZIP nested inside the Actions ZIP. The APK includes `armeabi-v7a`, `arm64-v8a` and `x86_64` native libraries. Emulator checks passed; physical-device compatibility remains unverified.
+The latest verified main-branch build is [run 52414601335](https://github.com/foxyluauorg/BlendX3D/actions/runs/52414601335), commit `0e128981ee9307bc1d522f53e2d5e7df7ce320ae`. Its APK, startup diagnostics and repaired-source artifacts are available from that run's Actions artifacts. The repaired-source artifact is a flat project tree (69 files), not a ZIP nested inside the Actions ZIP. The APK includes `armeabi-v7a`, `arm64-v8a` and `x86_64` native libraries. Emulator checks passed; physical-device compatibility remains unverified.
 
 ## Rust preview
 
