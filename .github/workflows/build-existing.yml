@@ -110,8 +110,10 @@ jobs:
               p = Path(os.environ["PROJECT_DIR"]) / path
               s = p.read_text()
               for old, new in pairs:
-                  assert s.count(old) == 1, old
-                  s = s.replace(old, new)
+                  if s.count(old) == 1:
+                      s = s.replace(old, new)
+                  else:
+                      assert s.count(new) == 1, f"Expected exactly one original or already-patched form: {old}"
               p.write_text(s)
           PY
           cd "$PROJECT_DIR"
