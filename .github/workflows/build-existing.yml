@@ -35,26 +35,6 @@ jobs:
           packages: platform-tools
       - name: Install Android toolchain
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
-      - name: Repair Kotlin DSL URI reference
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/build.gradle.kts"
-          s = p.read_text()
-          assert "java.net.URI(url.get())" in s
-          p.write_text("import java.net.URI\n" + s.replace("java.net.URI(url.get())", "URI(url.get())").replace("1.56.4", "1.56.0"))
-          PY
-      - name: Repair Filament frame interval type
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path(os.environ["PROJECT_DIR"]) / "app/src/main/java/com/blendx3d/studio/render/FilamentViewport.kt"
-          s = p.read_text()
-          assert s.count("fr.interval = p.frameInterval") == 1
-          p.write_text(s.replace("fr.interval = p.frameInterval", "fr.interval = p.frameInterval.toFloat()"))
-          PY
       - name: Install Phase 39 HTML and MCP source
         run: |
           cp "$GITHUB_WORKSPACE/BlendX3D-V3_1-Phase39.html" "$PROJECT_DIR/app/src/main/assets/index.html"
