@@ -74,6 +74,11 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
                 Log.i(TAG, "Attempting native OpenGL initialization (guard v2)")
                 viewport = FilamentViewport(this)
                 root.addView(viewport!!, FrameLayout.LayoutParams(-1, -1))
+                // Initialization completed: clear the startup-in-progress marker.
+                // If the process dies before this point, the next launch stays on Three.js.
+                check(gpuPrefs.edit().putBoolean("native_pending_v2", false).commit()) {
+                    "Could not persist successful native renderer initialization"
+                }
             } catch (t: Throwable) {
                 Log.e(TAG, "Native GPU initialization failed; using Three.js", t)
                 viewport = null
