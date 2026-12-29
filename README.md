@@ -15,7 +15,7 @@ The Android project on `main` is present under `android-source/`. The older note
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source, applies the documented compatibility/reliability patches, runs JavaScript and native regression tests, compiles the debug APK, and runs an Android emulator smoke/endurance/offline/renderer-recovery test.
 
-The latest verified main-branch build is [run 52439256026](https://github.com/foxyluauorg/BlendX3D/actions/runs/52439256026), commit `a0bc3bb6f29bd94b21b19c7e2f541b62adace440`. Its APK artifact is `18111790042`, startup diagnostics are `18111785086`, and repaired-source artifact is `18109867551`. The repaired-source artifact is a flat project tree (69 files), not a ZIP nested inside the Actions ZIP. The APK includes `armeabi-v7a`, `arm64-v8a` and `x86_64` native libraries. Emulator smoke, offline relaunch, endurance cycles and renderer-termination detection passed; physical-device compatibility remains unverified.
+The latest verified main-branch build is [run 52447444452](https://github.com/foxyluauorg/BlendX3D/actions/runs/52447444452), commit `5bf3045113b908792ecc9898a3c29a36f85e6c34`. Its APK artifact is `18114560951`, startup diagnostics are `18113452693`, and repaired-source artifact is `18113492250`. The repaired-source artifact is a flat project tree (69 files), not a ZIP nested inside the Actions ZIP. The APK includes `armeabi-v7a`, `arm64-v8a` and `x86_64` native libraries. Emulator smoke, offline relaunch, endurance cycles and renderer-termination detection passed; physical-device compatibility remains unverified.
 
 ## Rust preview
 
