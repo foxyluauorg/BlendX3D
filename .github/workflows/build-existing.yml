@@ -203,7 +203,7 @@ jobs:
       - name: Compile APK
         run: |
           cd "$PROJECT_DIR"
-          gradle :app:assembleDebug --stacktrace --max-workers=2
+          gradle :app:assembleDebug --stacktrace --max-workers=2 --no-build-cache
           mkdir -p "$GITHUB_WORKSPACE/apk-output"
           cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/apk-output/"
       - name: Enable KVM
