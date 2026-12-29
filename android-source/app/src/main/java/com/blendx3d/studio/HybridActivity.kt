@@ -50,7 +50,8 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         val bytes = pendingSave; pendingSave = null
         if (uri == null || bytes == null) return@registerForActivityResult
         try {
-            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+            val stream = contentResolver.openOutputStream(uri, "wt") ?: error("Cannot open output file")
+            stream.use { it.write(bytes) }
             Toast.makeText(this, "Saved (${bytes.size / 1024} KB)", Toast.LENGTH_SHORT).show()
         } catch (t: Throwable) { Toast.makeText(this, "Save failed: ${t.message}", Toast.LENGTH_LONG).show() }
     }
@@ -134,7 +135,11 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
     }
 
     override fun openClassicEditor() { startActivity(Intent(this, MainActivity::class.java)) }
-    override fun saveFile(name: String, bytes: ByteArray) { pendingSave = bytes; saver.launch(name) }
+    override fun saveFile(name: String, bytes: ByteArray) {
+        if (pendingSave != null) { Toast.makeText(this, "Finish the current export first", Toast.LENGTH_SHORT).show(); return }
+        pendingSave = bytes
+        try { saver.launch(name) } catch (e: Exception) { pendingSave = null; Toast.makeText(this, "Export failed: ${e.message}", Toast.LENGTH_LONG).show() }
+    }
 
     override fun onResume() { super.onResume(); web.onResume(); viewport?.resume() }
     override fun onPause() { viewport?.pause(); web.onPause(); super.onPause() }
