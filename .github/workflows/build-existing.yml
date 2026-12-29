@@ -48,14 +48,10 @@ jobs:
           cd "$PROJECT_DIR"
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("app/src/main/assets/index.html")
-          s = p.read_text()
-          for old, new in [["let dbp=null;const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open(\"bx_versions\",1);r.onupgradeneeded=()=>r.result.createObjectStore(\"v\",{keyPath:\"id\"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));","let dbp=null;const db=()=>{if(dbp)return dbp;const pending=new Promise((res,rej)=>{const r=indexedDB.open(\"bx_versions\",1);r.onupgradeneeded=()=>r.result.createObjectStore(\"v\",{keyPath:\"id\"});r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();if(dbp===pending)dbp=null};d.onclose=()=>{if(dbp===pending)dbp=null};res(d)};r.onerror=()=>rej(r.error)});dbp=pending;pending.catch(()=>{if(dbp===pending)dbp=null});return pending};"],["const tx=async(m,f)=>{const d=await db();return new Promise((res,rej)=>{const t=d.transaction(\"v\",m),s=t.objectStore(\"v\"),r=f(s);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};","const tx=async(m,f)=>{const d=await db();return new Promise((res,rej)=>{const t=d.transaction(\"v\",m);let r;t.oncomplete=()=>res(r&&r.result);t.onabort=()=>rej(t.error||new Error(\"Version transaction aborted\"));t.onerror=()=>rej(t.error||new Error(\"Version transaction failed\"));try{r=f(t.objectStore(\"v\"))}catch(e){try{t.abort()}catch(_){}rej(e)}})};"]]:
-              if s.count(new) == 1 and old not in s:
-                  continue
-              assert s.count(old) == 1, "Version storage source changed"
-              s = s.replace(old, new)
-          p.write_text(s)
+          s = Path("app/src/main/assets/index.html").read_text()
+          assert "const pending=new Promise" in s and "d.onversionchange" in s
+          assert "t.onabort=()=>rej" in s and "Version transaction failed" in s
+          assert 'dbp||(dbp=new Promise' not in s
           PY
           cat > web_tests/test_version_storage.js <<'JS'
           const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
@@ -78,12 +74,9 @@ jobs:
           cd "$PROJECT_DIR"
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("app/src/main/assets/index.html")
-          s = p.read_text()
-          old = "let versionBusy=false;async function autosave(){if(versionBusy)return;const d=snapStr();if(!d||d===last)return;versionBusy=true;try{const prev=await get(\"auto\");if(prev)await put({...prev,id:\"auto_prev\"});await put({id:\"auto\",t:Date.now(),data:d});last=d}catch(e){console.warn(\"Version autosave failed\",e)}finally{versionBusy=false}}"
-          new = "let versionBusy=false;async function autosave(){if(versionBusy)return;const d=snapStr();if(!d||d===last)return;versionBusy=true;try{await tx(\"readwrite\",s=>{const r=s.get(\"auto\");r.onsuccess=()=>{if(r.result)s.put({...r.result,id:\"auto_prev\"});s.put({id:\"auto\",t:Date.now(),data:d})};return r});last=d}catch(e){console.warn(\"Version autosave failed\",e)}finally{versionBusy=false}}"
-          assert s.count(old) == 1, "Autosave source changed"
-          p.write_text(s.replace(old, new))
+          s = Path("app/src/main/assets/index.html").read_text()
+          assert 'await tx("readwrite",s=>' in s
+          assert 'await put({...prev,id:"auto_prev"})' not in s
           PY
           cat > web_tests/test_atomic_autosave.js <<'JS'
           const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
