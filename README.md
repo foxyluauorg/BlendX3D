@@ -15,7 +15,9 @@ The Android project on `main` is present under `android-source/`. The older note
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source, applies the documented compatibility/reliability patches, runs JavaScript and native regression tests, compiles the debug APK, and runs an Android emulator startup smoke test.
 
-The latest verified main-branch build is [run 52462147287](https://github.com/foxyluauorg/BlendX3D/actions/runs/52462147287), commit `7a99a6802fc51bb6752b05399ff96e65c5a55175`. Its APK artifact is `18119833199`, startup diagnostics are `18120342905`, and repaired-source artifact is `18120322197`. The source artifact is a flat project tree (69 files), not a ZIP nested inside the Actions ZIP. The APK includes `armeabi-v7a`, `arm64-v8a` and `x86_64` native libraries. Emulator startup completed successfully; physical-device compatibility remains unverified.
+The latest verified main-branch build is [run 52471466643](https://github.com/foxyluauorg/BlendX3D/actions/runs/52471466643), commit `1f0552a6f44cc8c230baf3510d2b0035805f1377`. Its APK artifact is `18123876969`, startup diagnostics are `18123163418`, and repaired-source artifact is `18122584094`. The source artifact contains 69 files. The APK includes `armeabi-v7a`, `arm64-v8a` and `x86_64` native libraries. Emulator startup reached the editor; the diagnostic screenshot shows the Three.js fallback because native GPU initialization was skipped in the emulator. Physical-device compatibility remains unverified.
+
+The latest emulator memory capture reports approximately 82 MiB PSS for the app activity and 96 MiB PSS for its WebView renderer (about 178 MiB combined foreground PSS); the emulator has 2.42 GiB total RAM. This is not a low-RAM physical-device certification.
 
 ## Rust preview
 
