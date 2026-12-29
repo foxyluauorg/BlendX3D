@@ -1,6 +1,7 @@
 package com.blendx3d.studio
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -12,6 +13,7 @@ import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -41,6 +43,7 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingSave: ByteArray? = null
     private var lastBack = 0L
+    private var rendererGone = false
 
     private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         pendingFileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(r.resultCode, r.data))
@@ -65,10 +68,14 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         }
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.rgb(61, 61, 61))
+        val am = getSystemService(ActivityManager::class.java)
+        val info = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val lowMemoryDevice = am.isLowRamDevice || info.totalMem <= 3L * 1024 * 1024 * 1024
+        Log.i(TAG, "Low-memory viewport: $lowMemoryDevice")
         // Try OpenGL first on physical devices; a persistent guard prevents native crash loops.
         val gpuPrefs = getSharedPreferences("bx_render", MODE_PRIVATE)
         val emulator = android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish")
-        if (!emulator && !gpuPrefs.getBoolean("native_pending_v2", false)) {
+        if (!lowMemoryDevice && !emulator && !gpuPrefs.getBoolean("native_pending_v2", false)) {
             gpuPrefs.edit().putBoolean("native_pending_v2", true).putBoolean("force_gl", true).commit()
             try {
                 Log.i(TAG, "Attempting native OpenGL initialization (guard v2)")
@@ -81,7 +88,7 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
                 viewport = null
             }
         } else {
-            Log.w(TAG, "Native GPU skipped after interrupted startup or on emulator")
+            Log.w(TAG, "Native GPU skipped: low-memory device, emulator or interrupted startup")
         }
 
         web = WebView(this).apply {
@@ -102,6 +109,18 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         val assets = WebViewAssetLoader.Builder().setDomain(NativeBridge.HOST)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
         web.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (rendererGone) return true
+                rendererGone = true
+                Log.e(TAG, "WebView renderer terminated; crashed=${detail.didCrash()}")
+                pendingFileCallback = null
+                (view.parent as? ViewGroup)?.removeView(view)
+                view.destroy()
+                Toast.makeText(this@HybridActivity, "Editor closed. Reopen to restore saved work.", Toast.LENGTH_LONG).show()
+                finish()
+                return true
+            }
+
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
                 val u = r.url
                 val bridgePath = u.path in listOf("/health", "/bridge/poll", "/bridge/result", "/")
@@ -143,15 +162,15 @@ class HybridActivity : ComponentActivity(), NativeBridge.Actions {
         try { saver.launch(name) } catch (e: Exception) { pendingSave = null; Toast.makeText(this, "Export failed: ${e.message}", Toast.LENGTH_LONG).show() }
     }
 
-    override fun onResume() { super.onResume(); web.onResume(); viewport?.resume() }
-    override fun onPause() { viewport?.pause(); web.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); if (!rendererGone) web.onResume(); viewport?.resume() }
+    override fun onPause() { viewport?.pause(); if (!rendererGone) web.onPause(); super.onPause() }
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) bridge?.trimMemory()
     }
     override fun onDestroy() {
         bridge?.destroy()
-        web.destroy()
+        if (!rendererGone) web.destroy()
         viewport?.destroy()
         super.onDestroy()
     }
