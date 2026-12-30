@@ -1,26 +1,25 @@
 # BlendX3D Studio V3.1 (hybrid)
 
-HTML UI (`assets/index.html`, unchanged design) in a transparent WebView over a native **Filament** viewport
-(Vulkan 1.1 when available and stable, else OpenGL ES 3). A C++ core (`app/src/main/cpp`) builds the GPU meshes.
-The original Kotlin editor (`MainActivity`, OpenGL ES 2) is kept and reachable via the bridge command `openClassic`.
+The HTML editor UI (`app/src/main/assets/index.html`) runs in a transparent Android WebView above the native Filament viewport. The C++ geometry core is in `app/src/main/cpp`. The original Kotlin/OpenGL ES editor (`MainActivity`) remains available through the bridge command `openClassic`.
 
 ## Build
-* **GitHub Actions** (`.github/workflows/android.yml`): host tests -> `gradle :app:assembleDebug` -> artifacts
-  `BlendX3D-debug-apk`, `gradle-wrapper-jar` (commit it to `gradle/wrapper/`), `build-reports` on failure.
-* **Local**: JDK 17, Android SDK 35 + build-tools 35.0.0, NDK 27.0.12077973, CMake 3.22.1.
-  `./gradlew :app:assembleDebug` (the launcher downloads the official wrapper jar on first use) or `gradle :app:assembleDebug` with Gradle 8.9.
-* First build needs network (three.js r128 -> generated asset dir, meshoptimizer via CMake FetchContent, Filament via Maven).
-  Offline: put `three.min.js` in `third_party/`, configure CMake with `-DBX_WITH_MESHOPT=OFF`, use a pre-populated Gradle cache.
-* The installed app has no INTERNET permission and works fully offline.
 
-## Tests (no Android needed)
-    ./native_tests/run_tests.sh      # C++ core + JNI glue (mock jni.h), ASan/UBSan and -O2
-    node web_tests/test_bridge.js    # HTML bridge against fake DOM/Three/native
+- GitHub Actions: `.github/workflows/build-existing.yml` validates the canonical editor asset, runs JavaScript and native regression tests, builds the debug APK, checks ZIP integrity and required native libraries, then runs an offline x86_64 Android emulator startup/lifecycle test.
+- CI uses JDK 17, Gradle 8.10.2, Android SDK 35, NDK 27.0.12077973, and CMake 3.22.1.
+- Local build: `gradle :app:assembleDebug --stacktrace --max-workers=2 --no-build-cache` with the matching Android toolchain installed.
+- First-time dependency setup may require network access. After installation, the bundled editor and Three.js fallback support local offline editing. The manifest includes `INTERNET` permission for the optional remote MCP tunnel; normal local editing does not require network access.
 
-## Fallback behaviour (never lose an object)
-Native draws only objects that are supported, acknowledged by native, and not deforming. Skinned / rigged / morph /
-textured / multi-material / custom-shader / unlit / instanced objects, rapidly deforming meshes and anything the native
-side rejects stay on Three.js. If the native renderer fails (fatal event, repeated errors, silence) the whole viewport
-returns to Three.js automatically. The "GPU" badge toggles manually; the "i" button shows FPS, memory and diagnostics.
+## Tests
 
-See `docs/FILAMENT_API_REVIEW.md` for the unverified-API list.
+    bash native_tests/run_tests.sh
+    node web_tests/test_bridge.js
+    node web_tests/test_version_storage.js
+    node web_tests/test_atomic_autosave.js
+
+The CI emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its startup and lifecycle checks do not certify physical ARM32 GPU rendering or semantic touch-modeling behavior.
+
+## Fallback behaviour
+
+Native draws only objects that are supported, acknowledged by native, and not deforming. Skinned, rigged, morph, textured, multi-material, custom-shader, unlit, instanced, rapidly deforming, and rejected objects remain on Three.js. If the native renderer fails, the viewport falls back to Three.js. The GPU badge toggles the renderer; the diagnostics button reports FPS, memory, backend and topology.
+
+See `docs/FILAMENT_API_REVIEW.md` for the unverified API list.
