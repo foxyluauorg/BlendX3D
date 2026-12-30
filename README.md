@@ -14,13 +14,14 @@ The Android project on `main` is under `android-source/`.
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source and canonical editor asset, runs JavaScript and native regression tests, compiles the debug APK without Gradle build-cache reuse, verifies APK ZIP integrity and required native libraries for all three ABIs, then runs an offline Android emulator startup/lifecycle test.
 
-Latest verified main-branch build: [Run 52652018009](https://github.com/foxyluauorg/BlendX3D/actions/runs/52652018009), commit `feda43599b8d3205440a58581b7449975d47367a`.
+Latest verified main-branch build: [Run 52660586945 (#86)](https://github.com/foxyluauorg/BlendX3D/actions/runs/52660586945), commit `a879ab975bcae7eed21df88443cd769a8a48ada0`.
 
-- APK artifact: `18200675542` (17,371,215-byte artifact ZIP; extracted APK 26,161,314 bytes).
-- Extracted APK SHA-256: `a5e6ccac85ed8e35ba88c00ce5c45d3cc24b19aa726e050f356cfd96b50b6317`.
-- Repaired-source artifact: `18200107545` (69 files; 1,274,473 bytes).
-- Startup diagnostics: `18200141658`.
-- All 19 bridge groups, version-storage checks, atomic-autosave checks, native geometry/JNI CI tests, APK integrity/ABI checks, and emulator startup/lifecycle steps passed in this run.
+- APK artifact: `18203612049` (17,371,214-byte artifact ZIP; extracted APK 26,161,314 bytes).
+- Extracted APK SHA-256: `07b68fb66d1eba51e9c4d7c9437980b51ee1af7c4036858e3e788a61ccae6649`.
+- Repaired-source artifact: `18202239438` (69 files; 1,274,473 bytes).
+- Source ZIP SHA-256: `820bbe4ddfceb52ae800b40cf3ef9e11a3d830e6d1320475127db99e8e87998b`.
+- Startup diagnostics: `18204680028`.
+- All 19 bridge groups, version-storage checks, atomic-autosave checks, 153 sanitizer geometry checks, 153 optimized geometry checks, 25 JNI checks, APK integrity/ABI checks, and emulator startup/lifecycle steps passed in this run.
 
 The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its logs confirm low-memory mode, offline foreground/background cycles, process restart, and WebView renderer-termination handling. These tests do **not** prove Filament rendering or touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, touch selection/transforms, project save/reload, and document import/export remain release-certification work.
 
