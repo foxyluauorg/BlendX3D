@@ -109,6 +109,19 @@ jobs:
           gradle :app:assembleDebug --stacktrace --max-workers=2 --no-build-cache
           mkdir -p "$GITHUB_WORKSPACE/apk-output"
           cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/apk-output/"
+      - name: Verify APK integrity and native ABI payloads
+        run: |
+          set -euo pipefail
+          apk=$(find "$GITHUB_WORKSPACE/apk-output" -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$apk"
+          unzip -tq "$apk"
+          entries=$(unzip -Z1 "$apk")
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            for lib in libbxcore.so libfilament-jni.so libgltfio-jni.so; do
+              printf '%s\\n' "$entries" | grep -Fx "lib/$abi/$lib" >/dev/null || { echo "Missing native library: lib/$abi/$lib"; exit 1; }
+            done
+          done
+          sha256sum "$apk" | tee "$GITHUB_WORKSPACE/apk-output/SHA256SUMS.txt"
       - name: Enable KVM
         run: sudo chmod 666 /dev/kvm
       - name: Android startup smoke test
