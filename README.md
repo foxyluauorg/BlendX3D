@@ -14,13 +14,13 @@ The Android project on `main` is under `android-source/`.
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source and canonical editor asset, runs JavaScript and native regression tests, compiles the debug APK without Gradle build-cache reuse, verifies APK ZIP integrity and required native libraries for all three ABIs, then runs an offline Android emulator startup/lifecycle test.
 
-Latest verified main-branch build: [Run 52692253716 (#89)](https://github.com/foxyluauorg/BlendX3D/actions/runs/52692253716), commit `df0d17c69008b30a9982ac4b3507db93a0247e85`.
+Latest verified main-branch build: [Run 52701300960 (#91)](https://github.com/foxyluauorg/BlendX3D/actions/runs/52701300960), commit `49266468850a9630b1497a7e5596efe48f3adbbc` (30 December 2026).
 
-- APK artifact: `18216068272` (17,371,215-byte artifact ZIP; extracted APK 26,161,314 bytes).
-- Extracted APK SHA-256: `a03e3daf39f2b645d8cec3032d7c6565653ca30e4032cda41fdc1a29e71978b4`.
-- Repaired-source artifact: `18216632895` (69 files; 1,274,473 bytes).
-- GitHub source artifact digest: `sha256:8742f6240798bf75391c926f37a38b439275508e01b9071062b0f1ce8fb16112`.
-- Startup diagnostics: `18217485243`.
+- APK artifact: `18220019625` (17,371,213-byte artifact ZIP; extracted APK 26,161,314 bytes).
+- Extracted APK SHA-256: `0632bf08a612e6de1eb4825540ad40e8d5fc4e68f5f1c3a5a1cb4efd819eb06a`.
+- Source artifact: `18220625678` (69 files; 1,274,416 bytes).
+- GitHub source artifact digest: `sha256:20355767ecc2ec7911765d1f93fa8f42c3e996279982c1abfc8d74d6ea0488cc`.
+- Startup diagnostics: `18220976318`.
 - The run's job completed all source validation, version-storage, atomic-autosave, native geometry/JNI, APK integrity/ABI, and Android startup/lifecycle steps successfully.
 
 The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its logs confirm low-memory mode, offline foreground/background cycles, process restart, and WebView renderer-termination handling. The screenshot confirms the editor, scene collection, transform gizmo, properties, timeline, and autosave recovery banner are visible. These tests do **not** prove Filament rendering or touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
