@@ -43,7 +43,7 @@ jobs:
           node --check "$PROJECT_DIR/tools/blendx3d-mcp.mjs"
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
-      - name: Repair and test version storage
+      - name: Validate version storage
         run: |
           cd "$PROJECT_DIR"
           python3 - <<'PY'
@@ -69,7 +69,7 @@ jobs:
           connection.onversionchange();assert.equal(closed,1);p=db();assert.equal(opens,3);req.result=connection;req.onsuccess();await p;console.log('PASS: version storage regression checks');})().catch(e=>{console.error(e);process.exitCode=1});
           JS
           node web_tests/test_version_storage.js
-      - name: Apply and test atomic autosave
+      - name: Validate atomic autosave
         run: |
           cd "$PROJECT_DIR"
           python3 - <<'PY'
