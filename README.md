@@ -14,16 +14,16 @@ The Android project on `main` is under `android-source/`.
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source and canonical editor asset, runs JavaScript and native regression tests, compiles the debug APK without Gradle build-cache reuse, verifies APK ZIP integrity and required native libraries for all three ABIs, then runs an offline Android emulator startup/lifecycle test.
 
-Latest verified main-branch build: [Run 52738069217 (#94)](https://github.com/foxyluauorg/BlendX3D/actions/runs/52738069217), commit `3c8cb673c92eaa9e3bdb559574a59f24208faf51` (30 December 2026).
+Latest verified main-branch build: [Run 52757572833 (#96)](https://github.com/foxyluauorg/BlendX3D/actions/runs/52757572833), commit `e79679872eb315244bc4927cc7026821818e1fe7` (30 December 2026).
 
-- APK artifact: `18236660087` (17,371,210-byte artifact ZIP; extracted APK 26,161,314 bytes).
-- Extracted APK SHA-256: `d415383dfb2be6070003c54f5bbb374b48a1ee9520ee0a11bd0f9728971a3738`.
-- Source artifact: `18235971469` (69 files; 1,274,416 bytes).
-- GitHub source artifact digest: `sha256:f4f9202dda80793b0b9565b75cc6c77a370fc0d26fb83a642ed47928aa2b0263`.
-- Startup diagnostics: `18235028810` (735,388 bytes; digest `sha256:3120b01af631ca31017ab5a7a2905caae7a321dbfa00e04868829096002a4798`).
-- The run completed all 23 workflow steps, including source validation, version-storage, atomic-autosave, native geometry/JNI, APK integrity/ABI, and Android startup/lifecycle checks. The extracted source was independently tested locally: 19 JavaScript bridge groups, version storage, atomic autosave, 153 ASan/UBSan checks, 153 optimized C++ checks, and 25 JNI checks all passed.
+- APK artifact: `18244106546` (17,371,216-byte artifact ZIP; extracted APK 26,161,314 bytes).
+- Extracted APK SHA-256: `599549cef2d4ef51fe4a02df870e43c0f20ef6d940d56b326ba999256d0c2dcd`.
+- Source artifact: `18244141929` (69 files; 1,274,416 bytes).
+- GitHub source artifact digest: `sha256:51b0fbd7c59f83661cf7053cf9d40ac94acc2f5f36362a272324b74b11460e24`.
+- Startup diagnostics: `18242559565` (885,998-byte artifact ZIP; digest `sha256:ec2e26fb900ed942209d50ee58980d4767875690d12539cd4778ea7b3fd0762e`).
+- The run completed all 23 workflow steps, including source validation, version-storage, atomic-autosave, native geometry/JNI, APK integrity/ABI, and Android startup/lifecycle checks. The extracted source was independently tested locally: 19 JavaScript bridge groups, version storage, atomic autosave, and MCP syntax all passed. The local native sanitizer script exceeded the 180-second execution limit during its ASan+UBSan build; the corresponding native CI step completed successfully.
 
-The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its screenshot confirms the editor, scene collection, transform gizmo, properties, timeline, and autosave recovery banner are visible. System diagnostics report 2.53 GB total RAM; process PSS at capture was 81,956 KB for the app and 92,743 KB for the WebView renderer (174,699 KB combined). These tests do **not** prove Filament rendering or semantic touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
+The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its screenshot confirms the editor, scene collection, transform gizmo, properties, timeline, and autosave recovery banner are visible. System diagnostics report emulator RSS at capture of 232,092 KB for the app and 217,916 KB for the WebView renderer (450,008 KB combined). This is RSS, not PSS. These tests do **not** prove Filament rendering or semantic touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
 
 ## Source layout
 
