@@ -152,17 +152,11 @@ jobs:
             # Warm the app, capture a baseline PSS, and enforce a 50 MiB growth ceiling.
             sleep 5
             adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-before.txt
-            pss_before=$(awk '/TOTAL PSS:/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+$/) { print $i; exit } }' /tmp/bx-meminfo-before.txt)
-            case "$pss_before" in ''|*[!0-9]*) echo "Could not parse baseline app PSS: $pss_before"; cat /tmp/bx-meminfo-before.txt; exit 1;; esac
-            echo "Lifecycle baseline PSS: $pss_before KB"
+            bash -euo pipefail -c 'adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-before.txt; pss_before=$(awk '/TOTAL PSS:/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+$/) { print $i; exit } }' /tmp/bx-meminfo-before.txt); case "$pss_before" in ""|*[!0-9]*) echo "Could not parse baseline app PSS: $pss_before"; cat /tmp/bx-meminfo-before.txt; exit 1;; esac; echo "Lifecycle baseline PSS: $pss_before KB"'
             # Exercise repeated offline foreground recovery and record memory trends.
             for cycle in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 250 350 450 350 400; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -W -n com.blendx3d.studio/.HybridActivity; sleep 5; adb shell pidof com.blendx3d.studio > /tmp/bx-cycle-pid; diff -u /tmp/bx-start-pid /tmp/bx-cycle-pid; echo "Endurance cycle $cycle"; adb shell dumpsys meminfo com.blendx3d.studio | grep -E 'TOTAL PSS|TOTAL RSS|TOTAL SWAP' || true; done
             adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-after.txt
-            pss_after=$(awk '/TOTAL PSS:/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+$/) { print $i; exit } }' /tmp/bx-meminfo-after.txt)
-            case "$pss_after" in ''|*[!0-9]*) echo "Could not parse final app PSS: $pss_after"; cat /tmp/bx-meminfo-after.txt; exit 1;; esac
-            pss_growth=$((pss_after - pss_before))
-            echo "Lifecycle PSS growth: $pss_growth KB (baseline=$pss_before KB final=$pss_after KB)"
-            if [ "$pss_growth" -gt 51200 ]; then echo "FAIL: app PSS grew by more than 50 MiB across ten lifecycle cycles"; exit 1; fi
+            bash -euo pipefail -c 'adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-after.txt; pss_after=$(awk '/TOTAL PSS:/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+$/) { print $i; exit } }' /tmp/bx-meminfo-after.txt); pss_before=$(awk '/TOTAL PSS:/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+$/) { print $i; exit } }' /tmp/bx-meminfo-before.txt); case "$pss_after" in ""|*[!0-9]*) echo "Could not parse final app PSS: $pss_after"; cat /tmp/bx-meminfo-after.txt; exit 1;; esac; case "$pss_before" in ""|*[!0-9]*) echo "Could not parse saved baseline app PSS: $pss_before"; exit 1;; esac; pss_growth=$((pss_after-pss_before)); echo "Lifecycle PSS growth: $pss_growth KB (baseline=$pss_before KB final=$pss_after KB)"; if [ "$pss_growth" -gt 51200 ]; then echo "FAIL: app PSS grew by more than 50 MiB across ten lifecycle cycles"; exit 1; fi'
             # Verify the low-memory profile actually activated, not merely that startup survived.
             adb logcat -d > /tmp/bx-startup-log.txt
             grep -F "Low-memory viewport: true" /tmp/bx-startup-log.txt
@@ -205,6 +199,7 @@ jobs:
           path: test-output/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('apk-output/*.apk') != ''
         with:
           name: BlendX3D-V3.1-Safe-APK
           path: apk-output/*.apk
