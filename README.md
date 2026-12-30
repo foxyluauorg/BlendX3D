@@ -14,16 +14,16 @@ The Android project on `main` is under `android-source/`.
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source and canonical editor asset, runs JavaScript and native regression tests, compiles the debug APK without Gradle build-cache reuse, verifies APK ZIP integrity and required native libraries for all three ABIs, then runs an offline Android emulator startup/lifecycle test.
 
-Latest verified main-branch build: [Run 52757572833 (#96)](https://github.com/foxyluauorg/BlendX3D/actions/runs/52757572833), commit `e79679872eb315244bc4927cc7026821818e1fe7` (30 December 2026).
+Latest verified main-branch build: [Run 52767082130 (#97)](https://github.com/foxyluauorg/BlendX3D/actions/runs/52767082130), commit `92eb7bd51456c8017bc518e8435216e07e7b088e` (30 December 2026).
 
-- APK artifact: `18244106546` (17,371,216-byte artifact ZIP; extracted APK 26,161,314 bytes).
-- Extracted APK SHA-256: `599549cef2d4ef51fe4a02df870e43c0f20ef6d940d56b326ba999256d0c2dcd`.
-- Source artifact: `18244141929` (69 files; 1,274,416 bytes).
-- GitHub source artifact digest: `sha256:51b0fbd7c59f83661cf7053cf9d40ac94acc2f5f36362a272324b74b11460e24`.
-- Startup diagnostics: `18242559565` (885,998-byte artifact ZIP; digest `sha256:ec2e26fb900ed942209d50ee58980d4767875690d12539cd4778ea7b3fd0762e`).
+- APK artifact: `18246814041` (17,371,216-byte artifact ZIP; extracted APK 26,161,314 bytes).
+- Extracted APK SHA-256: `9cf6c577839acac0f39674489ef479664283994d4ae34ddecbe6889f2e7d2502`.
+- Source artifact: `18246124796` (69 files; 1,274,416 bytes).
+- GitHub source artifact digest: `sha256:b9a5f65a441824c872fda7c3933ba1149530e98bbc0ce3dce3f95c1bf23c09a3`.
+- Startup diagnostics: `18248795207` (755,454-byte artifact ZIP; digest `sha256:fa174c30754211d3243da6f3cfba8da0fa686d6450ba7fbe01f844ab865d64dc`).
 - The run completed all 23 workflow steps, including source validation, version-storage, atomic-autosave, native geometry/JNI, APK integrity/ABI, and Android startup/lifecycle checks. The extracted source was independently tested locally: 19 JavaScript bridge groups, version storage, atomic autosave, and MCP syntax all passed. The local native sanitizer script exceeded the 180-second execution limit during its ASan+UBSan build; the corresponding native CI step completed successfully.
 
-The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its screenshot confirms the editor, scene collection, transform gizmo, properties, timeline, and autosave recovery banner are visible. System diagnostics report emulator RSS at capture of 232,092 KB for the app and 217,916 KB for the WebView renderer (450,008 KB combined). This is RSS, not PSS. These tests do **not** prove Filament rendering or semantic touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
+The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its screenshot confirms the editor, scene collection, transform gizmo, properties, timeline, and autosave recovery banner are visible. System diagnostics report emulator RSS at capture of 231,060 KB for the app and 220,100 KB for the WebView renderer (451,160 KB combined); PSS was 82,117 KB and 95,481 KB respectively (177,598 KB combined). These tests do **not** prove Filament rendering or semantic touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
 
 ## Source layout
 
