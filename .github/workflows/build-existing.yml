@@ -153,12 +153,12 @@ jobs:
             sleep 5
             adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-before.txt
             pss_before=$(awk -F'TOTAL PSS:' 'NF > 1 { gsub(/,/, "", $2); if (match($2, /[0-9]+/)) { print substr($2, RSTART, RLENGTH); exit } }' /tmp/bx-meminfo-before.txt)
-            if ! printf '%s' "$pss_before" | grep -Eq '^[0-9]+
+            case "$pss_before" in ''|*[!0-9]*) echo "Could not parse baseline app PSS: $pss_before"; exit 1;; esac
             echo "Lifecycle baseline PSS: $pss_before KB"
             for cycle in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 250 350 450 350 400; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -W -n com.blendx3d.studio/.HybridActivity; sleep 5; adb shell pidof com.blendx3d.studio > /tmp/bx-cycle-pid; diff -u /tmp/bx-start-pid /tmp/bx-cycle-pid; echo "Endurance cycle $cycle"; adb shell dumpsys meminfo com.blendx3d.studio | grep -E 'TOTAL PSS|TOTAL RSS|TOTAL SWAP' || true; done
             adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-after.txt
             pss_after=$(awk -F'TOTAL PSS:' 'NF > 1 { gsub(/,/, "", $2); if (match($2, /[0-9]+/)) { print substr($2, RSTART, RLENGTH); exit } }' /tmp/bx-meminfo-after.txt)
-            if ! printf '%s' "$pss_after" | grep -Eq '^[0-9]+
+            case "$pss_after" in ''|*[!0-9]*) echo "Could not parse final app PSS: $pss_after"; exit 1;; esac
             pss_growth=$((pss_after - pss_before))
             echo "Lifecycle PSS growth: $pss_growth KB (baseline=$pss_before KB final=$pss_after KB)"
             if [ "$pss_growth" -gt 51200 ]; then echo "FAIL: app PSS grew by more than 50 MiB across ten lifecycle cycles"; exit 1; fi
