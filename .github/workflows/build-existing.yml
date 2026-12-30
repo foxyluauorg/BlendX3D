@@ -37,7 +37,7 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
       - name: Install Phase 39 HTML and MCP source
         run: |
-          cp "$GITHUB_WORKSPACE/BlendX3D-V3_1-Phase39.html" "$PROJECT_DIR/app/src/main/assets/index.html"
+          cmp -s "$GITHUB_WORKSPACE/BlendX3D-V3_1-Phase39.html" "$PROJECT_DIR/app/src/main/assets/index.html" || { echo "Root editor HTML differs from canonical Android asset"; exit 1; }
           mkdir -p "$PROJECT_DIR/tools"
           cp "$GITHUB_WORKSPACE/blendx3d-mcp.mjs" "$PROJECT_DIR/tools/"
           node --check "$PROJECT_DIR/tools/blendx3d-mcp.mjs"
