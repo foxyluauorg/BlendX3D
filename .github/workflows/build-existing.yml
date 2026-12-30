@@ -149,8 +149,21 @@ jobs:
             sleep 10
             adb shell pidof com.blendx3d.studio > /tmp/bx-resume-pid
             diff -u /tmp/bx-start-pid /tmp/bx-resume-pid
-            # Exercise repeated offline foreground recovery and record memory trends.
+            # Capture a warmed baseline, then enforce a generous 50 MiB PSS-growth ceiling across ten offline lifecycle cycles.
+            read_app_pss_kb() {
+              adb shell dumpsys meminfo com.blendx3d.studio | awk '/TOTAL PSS:/ {gsub(/,/, "", $3); print $3; exit}'
+            }
+            sleep 5
+            pss_before=$(read_app_pss_kb)
+            case "$pss_before" in ''|*[!0-9]*) echo "Could not parse baseline app PSS: $pss_before"; exit 1;; esac
+            echo "Lifecycle baseline PSS: $pss_before KB"
             for cycle in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 250 350 450 350 400; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -W -n com.blendx3d.studio/.HybridActivity; sleep 5; adb shell pidof com.blendx3d.studio > /tmp/bx-cycle-pid; diff -u /tmp/bx-start-pid /tmp/bx-cycle-pid; echo "Endurance cycle $cycle"; adb shell dumpsys meminfo com.blendx3d.studio | grep -E 'TOTAL PSS|TOTAL RSS|TOTAL SWAP' || true; done
+            pss_after=$(read_app_pss_kb)
+            case "$pss_after" in ''|*[!0-9]*) echo "Could not parse final app PSS: $pss_after"; exit 1;; esac
+            pss_growth=$((pss_after - pss_before))
+            echo "Lifecycle PSS growth: $pss_growth KB (baseline=$pss_before KB final=$pss_after KB)"
+            if [ "$pss_growth" -gt 51200 ]; then echo "FAIL: app PSS grew by more than 50 MiB across ten lifecycle cycles"; exit 1; fi
+            if [ "$pss_growth" -lt 0 ]; then echo "PSS decreased during lifecycle test; no growth regression"; fi
             # Verify the low-memory profile actually activated, not merely that startup survived.
             adb logcat -d > /tmp/bx-startup-log.txt
             grep -F "Low-memory viewport: true" /tmp/bx-startup-log.txt
