@@ -129,7 +129,7 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 1536
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 1536 -no-snapshot -wipe-data
           script: |
             bash "$GITHUB_WORKSPACE/ci/android-emulator-smoke.sh"
       - uses: actions/upload-artifact@v4
