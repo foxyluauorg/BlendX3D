@@ -14,15 +14,15 @@ The Android project on `main` is under `android-source/`.
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source and canonical editor asset, runs JavaScript and native regression tests, compiles the debug APK without Gradle build-cache reuse, verifies APK ZIP integrity and required native libraries for all three ABIs, then runs an offline Android emulator startup/lifecycle test.
 
-Latest verified main-branch build: [Run 53005557382 (#117)](https://github.com/foxyluauorg/BlendX3D/actions/runs/53005557382), commit `f0419994f56d1e428d3f8135083da091f00cdb17` (31 December 2026).
+Latest verified main-branch build: [Run 53014981492 (#118)](https://github.com/foxyluauorg/BlendX3D/actions/runs/53014981492), commit `7f392a87c38d1ecbb939b32c6cc64a5336f991f6` (31 December 2026).
 
-- APK artifact: `18347046677` (17,371,215-byte artifact ZIP; extracted APK 26,161,314 bytes).
-- Extracted APK SHA-256: `9d484376227eddc75822fd5551de537812f41a1c2f81ba3f41bd6f0cbb249015`.
-- Source artifact: `18346362239` (69 files; 2,545,670 uncompressed bytes).
-- Source artifact ZIP SHA-256: `c34572bb91ef251a659ce544712c8894c21ca1a74ed100ad5eaf1702679d6742`.
-- Startup diagnostics artifact: `18346532615` (954,156-byte artifact ZIP; SHA-256 `20ddbfd42bce86bbc664348187183b7170e286792e1850cee71bc66a951a89e5`).
-- Build #117 completed all 19 primary workflow steps. The JavaScript bridge, version-storage, atomic-autosave, native geometry/JNI, APK compilation, APK integrity/ABI verification and emulator stages all succeeded.
-- The clean-boot emulator configuration (`-no-snapshot -wipe-data`) completed successfully. Startup logged `Low-memory viewport: true`; diagnostics captured the editor and an intentional WebView renderer termination/recovery. The archived `app-meminfo.txt` reports 89,903 KB TOTAL PSS at capture. The workflow's lifecycle threshold check passed; a separate before/after growth figure was not retained in the uploaded diagnostics.
+- APK artifact: `18349389142` (17,371,218-byte artifact ZIP; extracted APK 26,161,314 bytes).
+- Extracted APK SHA-256: `ce6f75ebaa99c62af03a9552a23255b0171ae3df21afea0a445e9003efd2642a`.
+- Source artifact: `18350423247` (1,274,416-byte artifact ZIP; 69 files).
+- Source artifact ZIP SHA-256: `d0440ac46364dfafc84d527b8f56ec0a232f382ca26665243dbce2795dea12e5`.
+- Startup diagnostics artifact: `18349608725` (999,539-byte artifact ZIP; SHA-256 `52a69adc0285296d0a2ff569fa84650d0d0a98a885e16ebff88b1d0b7ac49b75`).
+- Build #118 completed all 19 primary workflow steps: source validation, JavaScript bridge, version storage, atomic autosave, native geometry/JNI, APK compilation, APK integrity/ABI verification, and emulator startup/lifecycle/recovery.
+- The clean-boot emulator configuration (`-no-snapshot -wipe-data`) completed successfully. The emulator is x86_64 and uses the Three.js fallback; it does not validate native Filament on physical ARM32. Physical semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
 
 The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its captured screenshot confirms the editor, selected cube, scene collection, transform controls, properties, and timeline are visible. These tests do **not** prove Filament rendering or semantic touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
 
