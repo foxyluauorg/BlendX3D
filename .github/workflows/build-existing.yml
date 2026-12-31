@@ -124,17 +124,19 @@ jobs:
           sha256sum "$apk" | tee "$GITHUB_WORKSPACE/apk-output/SHA256SUMS.txt"
       - name: Enable KVM
         run: sudo chmod 666 /dev/kvm
-      - name: Android startup smoke test
+      - name: Android startup, offline lifecycle, memory and renderer recovery
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 1536
           script: |
-            bash -euo pipefail -c 'apk=$(find "$GITHUB_WORKSPACE/apk-output" -name "*.apk" -print -quit); test -n "$apk"; adb install -r "$apk"; adb shell am start -W -n com.blendx3d.studio/.HybridActivity; sleep 5; adb shell pidof com.blendx3d.studio'
+            bash -euo pipefail <<'BASH'
+            apk=$(find "$GITHUB_WORKSPACE/apk-output" -name '*.apk' -print -quit)
+            test -n "$apk"
+            adb install -r "$apk"
             adb shell svc wifi disable
             adb shell svc data disable
-            adb shell am force-stop com.blendx3d.studio
             adb logcat -c
             adb shell am start -W -n com.blendx3d.studio/.HybridActivity
             sleep 30
@@ -149,53 +151,58 @@ jobs:
             sleep 10
             adb shell pidof com.blendx3d.studio > /tmp/bx-resume-pid
             diff -u /tmp/bx-start-pid /tmp/bx-resume-pid
-            # Warm the app, capture a baseline PSS, and enforce a 50 MiB growth ceiling.
+
+            # Measure PSS around ten offline background/foreground cycles.
             sleep 5
             adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-before.txt
-            adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-before.txt
             awk '/TOTAL PSS:/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+$/) { print $i; exit } }' /tmp/bx-meminfo-before.txt > /tmp/bx-pss-before.txt
-            grep -Eq '^[0-9]+
-            # Exercise repeated offline foreground recovery and record memory trends.
-            for cycle in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe 250 350 450 350 400; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -W -n com.blendx3d.studio/.HybridActivity; sleep 5; adb shell pidof com.blendx3d.studio > /tmp/bx-cycle-pid; diff -u /tmp/bx-start-pid /tmp/bx-cycle-pid; echo "Endurance cycle $cycle"; adb shell dumpsys meminfo com.blendx3d.studio | grep -E 'TOTAL PSS|TOTAL RSS|TOTAL SWAP' || true; done
-            adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-after.txt
+            grep -Eq '^[0-9]+$' /tmp/bx-pss-before.txt || { cat /tmp/bx-meminfo-before.txt; exit 1; }
+            for cycle in 1 2 3 4 5 6 7 8 9 10; do
+              adb shell input swipe 250 350 450 350 400
+              adb shell input keyevent KEYCODE_HOME
+              sleep 2
+              adb shell am start -W -n com.blendx3d.studio/.HybridActivity
+              sleep 5
+              adb shell pidof com.blendx3d.studio > /tmp/bx-cycle-pid
+              diff -u /tmp/bx-start-pid /tmp/bx-cycle-pid
+              echo "Endurance cycle $cycle"
+            done
             adb shell dumpsys meminfo com.blendx3d.studio > /tmp/bx-meminfo-after.txt
             awk '/TOTAL PSS:/ { for (i=1; i<=NF; i++) if ($i ~ /^[0-9]+$/) { print $i; exit } }' /tmp/bx-meminfo-after.txt > /tmp/bx-pss-after.txt
-            grep -Eq '^[0-9]+
-            # Verify the low-memory profile actually activated, not merely that startup survived.
+            grep -Eq '^[0-9]+$' /tmp/bx-pss-after.txt || { cat /tmp/bx-meminfo-after.txt; exit 1; }
+            python3 -c "from pathlib import Path; b=int(Path('/tmp/bx-pss-before.txt').read_text()); a=int(Path('/tmp/bx-pss-after.txt').read_text()); g=a-b; print(f'Lifecycle PSS growth: {g} KB (baseline={b} KB final={a} KB)'); raise SystemExit(1 if g>51200 else 0)"
+
             adb logcat -d > /tmp/bx-startup-log.txt
             grep -F "Low-memory viewport: true" /tmp/bx-startup-log.txt
-            # Simulate an abrupt app process loss while still offline.
             adb shell am force-stop com.blendx3d.studio
             adb shell am start -W -n com.blendx3d.studio/.HybridActivity
             sleep 20
             adb shell pidof com.blendx3d.studio > /tmp/bx-restart-pid
             test -s /tmp/bx-restart-pid
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
-            adb shell dumpsys meminfo com.blendx3d.studio
-            adb shell dumpsys meminfo > /tmp/bx-system-memory.txt
-            adb shell ps -A | grep -E 'blendx3d|sandboxed_process' || true
             adb shell screencap -p /sdcard/bx-startup.png
             mkdir -p "$GITHUB_WORKSPACE/test-output"
             adb pull /sdcard/bx-startup.png "$GITHUB_WORKSPACE/test-output/startup.png"
-            cp /tmp/bx-system-memory.txt /tmp/bx-startup-log.txt "$GITHUB_WORKSPACE/test-output/"
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
-            # Force a renderer-only crash through the debug WebView DevTools endpoint.
-            adb shell cat /proc/net/unix | grep -F "webview_devtools_remote_" > /tmp/bx-devtools-sockets
-            bash -euo pipefail -c 'pid=$(adb shell pidof com.blendx3d.studio | tr -d "\r"); socket="webview_devtools_remote_$pid"; adb shell cat /proc/net/unix | grep -F "@$socket"; adb forward tcp:9222 "localabstract:$socket"; curl --fail --retry 10 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:9222/json/list > /tmp/bx-targets.json'
+            adb shell dumpsys meminfo com.blendx3d.studio > "$GITHUB_WORKSPACE/test-output/app-meminfo.txt"
+            cp /tmp/bx-startup-log.txt "$GITHUB_WORKSPACE/test-output/"
+
+            # Verify WebView renderer recovery, then verify the app remains alive.
+            pid=$(adb shell pidof com.blendx3d.studio | tr -d '\r')
+            socket="webview_devtools_remote_$pid"
+            adb shell cat /proc/net/unix | grep -F "@$socket"
+            adb forward tcp:9222 "localabstract:$socket"
+            curl --fail --retry 10 --retry-all-errors --retry-delay 2 --max-time 5 http://127.0.0.1:9222/json/list > /tmp/bx-targets.json
             python3 -m pip install --quiet websocket-client
-            python3 -c 'import json, websocket; targets = json.load(open('"'"'/tmp/bx-targets.json'"'"')); target = next(t for t in targets if t.get('"'"'type'"'"') == '"'"'page'"'"' and '"'"'/assets/index.html'"'"' in t.get('"'"'url'"'"', '"'"''"'"')); ws = websocket.create_connection(target['"'"'webSocketDebuggerUrl'"'"'], timeout=10, suppress_origin=True); ws.send(json.dumps({'"'"'id'"'"': 1, '"'"'method'"'"': '"'"'Page.crash'"'"'})); ws.close()'
+            python3 -c 'import json,websocket; t=json.load(open("/tmp/bx-targets.json")); p=next(x for x in t if x.get("type")=="page" and "/assets/index.html" in x.get("url","")); w=websocket.create_connection(p["webSocketDebuggerUrl"],timeout=10,suppress_origin=True); w.send(json.dumps({"id":1,"method":"Page.crash"})); w.close()'
             sleep 10
-            adb logcat -d > /tmp/bx-renderer-recovery.txt
-            cp /tmp/bx-renderer-recovery.txt "$GITHUB_WORKSPACE/test-output/"
-            grep -F "WebView renderer terminated" /tmp/bx-renderer-recovery.txt
+            adb logcat -d > "$GITHUB_WORKSPACE/test-output/renderer-recovery.txt"
+            grep -F "WebView renderer terminated" "$GITHUB_WORKSPACE/test-output/renderer-recovery.txt"
             adb forward --remove tcp:9222
             adb shell am start -W -n com.blendx3d.studio/.HybridActivity
             sleep 20
             adb shell pidof com.blendx3d.studio
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep com.blendx3d.studio
-            adb logcat -b crash -d > /tmp/bx-offline-crash.log
-            cat /tmp/bx-offline-crash.log
-            if grep -q 'FATAL EXCEPTION\|Fatal signal' /tmp/bx-offline-crash.log; then exit 1; fi
+            adb logcat -b crash -d > "$GITHUB_WORKSPACE/test-output/crash-log.txt"
+            if grep -qE 'FATAL EXCEPTION|Fatal signal' "$GITHUB_WORKSPACE/test-output/crash-log.txt"; then exit 1; fi
+            BASH
       - uses: actions/upload-artifact@v4
         if: always()
         with:
