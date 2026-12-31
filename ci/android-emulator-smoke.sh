@@ -4,6 +4,17 @@ set -euo pipefail
 apk=$(find "$GITHUB_WORKSPACE/apk-output" -name '*.apk' -print -quit)
 test -n "$apk"
 mkdir -p "$GITHUB_WORKSPACE/test-output"
+# Emulator boot can finish before ADB has left its transient offline state.
+# Poll for a fully connected device and restart the ADB server between attempts.
+ready=0
+for attempt in {1..30}; do
+  state=$(adb get-state 2>/dev/null || true)
+  if [[ "$state" == "device" ]]; then ready=1; break; fi
+  adb start-server >/dev/null 2>&1 || true
+  sleep 2
+done
+test "$ready" -eq 1 || { adb devices -l; echo "Emulator never became ADB-ready" >&2; exit 1; }
+adb wait-for-device
 adb install -r "$apk"
 adb shell svc wifi disable
 adb shell svc data disable
