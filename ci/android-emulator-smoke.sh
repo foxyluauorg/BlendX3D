@@ -1,6 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# A deliberate WebView renderer crash can briefly make the emulator's ADB
+# transport report "offline". Reconnect the transport before collecting logs
+# or relaunching the app; do not treat the expected renderer death as an app
+# process failure.
+wait_for_adb() {
+  for attempt in {1..60}; do
+    adb start-server >/dev/null 2>&1 || true
+    adb reconnect offline >/dev/null 2>&1 || true
+    state=$(adb -s emulator-5554 get-state 2>/dev/null || true)
+    if [[ "$state" == "device" ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+  adb devices -l
+  echo "Emulator ADB transport did not recover after renderer termination" >&2
+  return 1
+}
+
 apk=$(find "$GITHUB_WORKSPACE/apk-output" -name '*.apk' -print -quit)
 test -n "$apk"
 mkdir -p "$GITHUB_WORKSPACE/test-output"
@@ -69,6 +88,7 @@ curl --fail --retry 10 --retry-all-errors --retry-delay 2 --max-time 5 http://12
 python3 -m pip install --quiet websocket-client
 python3 -c 'import json,websocket; t=json.load(open("/tmp/bx-targets.json")); p=next(x for x in t if x.get("type")=="page" and "/assets/index.html" in x.get("url","")); w=websocket.create_connection(p["webSocketDebuggerUrl"],timeout=10,suppress_origin=True); w.send(json.dumps({"id":1,"method":"Page.crash"})); w.close()'
 sleep 10
+wait_for_adb
 adb logcat -d > "$GITHUB_WORKSPACE/test-output/renderer-recovery.txt"
 grep -F "WebView renderer terminated" "$GITHUB_WORKSPACE/test-output/renderer-recovery.txt"
 adb forward --remove tcp:9222
