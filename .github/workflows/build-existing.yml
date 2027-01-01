@@ -45,6 +45,7 @@ jobs:
           node web_tests/test_bridge.js
           node web_tests/test_touch_selection.js
           node web_tests/test_touch_transform.js
+          node web_tests/test_touch_rotate_scale.js
       - name: Validate version storage
         run: |
           cd "$PROJECT_DIR"
