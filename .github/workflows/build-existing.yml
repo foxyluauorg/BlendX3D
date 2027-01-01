@@ -43,6 +43,7 @@ jobs:
           node --check "$PROJECT_DIR/tools/blendx3d-mcp.mjs"
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
+          node web_tests/test_touch_selection.js
       - name: Validate version storage
         run: |
           cd "$PROJECT_DIR"
