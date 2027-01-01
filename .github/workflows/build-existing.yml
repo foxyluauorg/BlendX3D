@@ -44,6 +44,7 @@ jobs:
           cd "$PROJECT_DIR"
           node web_tests/test_bridge.js
           node web_tests/test_touch_selection.js
+          node web_tests/test_touch_transform.js
       - name: Validate version storage
         run: |
           cd "$PROJECT_DIR"
