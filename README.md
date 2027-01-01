@@ -14,17 +14,15 @@ The Android project on `main` is under `android-source/`.
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source and canonical editor asset, runs JavaScript and native regression tests, compiles the debug APK without Gradle build-cache reuse, verifies APK ZIP integrity and required native libraries for all three ABIs, then runs an offline Android emulator startup/lifecycle test.
 
-Latest verified main-branch build: [Run 53099164243 (#125)](https://github.com/foxyluauorg/BlendX3D/actions/runs/53099164243), commit `1e4354b44bfdb60d004eda7fc77c290737c42641` (1 January 2027 UTC).
+Latest verified main-branch build: [Run 53143037121 (#134)](https://github.com/foxyluauorg/BlendX3D/actions/runs/53143037121), commit `97a88e3f414c4a4777d6b6c1ce9814330e5b55a5` (1 January 2027 UTC).
 
-- APK artifact: `18385602066` (17,371,218-byte artifact ZIP; extracted APK 26,161,314 bytes).
-- Extracted APK SHA-256: `a6ea18dba78cf206a49cd4eb7733574c5c662fd41ea8000bbf3714b40b82875d`.
-- Source artifact: `18385920421` (1,274,416-byte ZIP; GitHub artifact digest `sha256:e4b43d30f10e1ab3c1dfe268da37c57842b8f06deef3c844da5b36b31b0d0b5a`).
-- Startup diagnostics artifact: `18385762455` (783,559-byte ZIP; GitHub artifact digest `sha256:90adf982b46e297de5cef010ff396185b0d74745c92901a904b76e0bd1319623`).
-- Build #125 completed all 39 reported job steps successfully, including source validation, JavaScript bridge, version storage, atomic autosave, native geometry/JNI, APK compilation, APK integrity/ABI verification, and emulator startup/lifecycle/recovery.
-- The source artifact contains 69 files (2,545,670 uncompressed bytes) and is byte-for-byte identical in extracted file contents to Build #124. Build #125 contains no application-source changes; it is a new successful build of the same source.
-- Independent checks on the downloaded source: 19 JavaScript bridge groups, version-storage regression, and atomic-autosave rollback/retry/backup-rotation/deduplication tests passed. Optimized native geometry passed 153 checks; JNI glue passed 25 checks. The combined local sanitizer script exceeded the local execution limit during its ASan/UBSan compile; the GitHub Actions native/JNI stage passed.
-
-The emulator is x86_64 and deliberately skips native Filament initialization, using the Three.js fallback. Its captured screenshot confirms the editor, selected cube, scene collection, transform controls, properties, and timeline are visible. The captured memory report records 89,593 KB total PSS and 234,260 KB total RSS. The renderer-recovery diagnostics record a deliberate WebView renderer termination followed by the app's renderer-termination handler and subsequent activity startup. These tests do **not** prove Filament rendering or semantic touch-modeling behavior on physical ARM32 hardware. Physical-device GPU rendering, semantic touch selection/transforms, project save/reload, and document import/export remain release-certification work.
+- APK artifact: `18403267868` (17,371,210-byte artifact ZIP; extracted APK 26,161,314 bytes).
+- Extracted APK SHA-256: `80fbac9f4c04cada27509cbd0bb747679711d7aa1d8b4f9c3eeb1cc2c418847d`.
+- Source artifact: `18403795056` (1,277,948-byte ZIP; GitHub artifact digest `sha256:e29cdfa42a7ec8ef82c48dbdc808f8b42b1c79d1c094e840005ee2343425f76b`).
+- Startup diagnostics artifact: `18403491366` (796,834-byte ZIP; GitHub artifact digest `sha256:bcb723bfab6e6a3f516b35bab0f7644cd641ff5b1dd3be146fb416af9283893a`).
+- Build #134 completed all 39 reported job steps successfully, including source validation, JavaScript bridge and touch selection/translation/rotation/scale regressions, version storage, atomic autosave, native geometry/JNI, APK compilation, ABI verification, and emulator startup/lifecycle/recovery.
+- The source artifact contains 72 files (2,552,795 uncompressed bytes). Independent local checks passed: 19 JavaScript bridge groups; semantic touch selection; move-gizmo coordinate changes; touch rotation and uniform scaling; version-storage and atomic-autosave regressions; 153 ASan/UBSan geometry checks and 153 optimized geometry checks. The GitHub Actions JNI stage passed 25 checks; the local JNI command exceeded this environment's execution limit.
+- The x86_64 emulator deliberately uses the Three.js fallback rather than native Filament. The startup screenshot shows the editor, selected cube, scene collection, transform controls, properties and timeline. The memory report records 89,453 KB total PSS and 233,728 KB total RSS. Renderer-recovery diagnostics record a deliberate WebView renderer termination and subsequent recovery. These tests do **not** prove native Filament rendering or physical ARM32 operation. Plane-mode movement, physical-device GPU rendering, project save/reload after real touch edits, and physical import/export remain release-certification work.
 
 ## Source layout
 
