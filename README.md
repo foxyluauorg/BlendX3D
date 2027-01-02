@@ -14,18 +14,18 @@ The Android project on `main` is under `android-source/`.
 
 The push-triggered workflow is [Unpack and build Android APK](.github/workflows/build-existing.yml). It validates the checked-in Android source and canonical editor asset, runs JavaScript and native regression tests, compiles the debug APK without Gradle build-cache reuse, verifies APK ZIP integrity and required native libraries for all three ABIs, then runs an offline Android emulator startup/lifecycle test.
 
-Latest verified main-branch build: [Run 53214986191 (#145)](https://github.com/foxyluauorg/BlendX3D/actions/runs/53214986191), commit `c90b6eca12d4ef2982930f4e94401eb6cab219a8` (2 January 2027 UTC).
+Latest verified main-branch build: [Run 53221750660 (#146)](https://github.com/foxyluauorg/BlendX3D/actions/runs/53221750660), commit `a90d15865d4553f820df82d2659f081c3cf7e6ee` (2 January 2027 UTC).
 
-- APK artifact: `18432440525` (17,371,216-byte artifact ZIP; extracted APK 26,161,314 bytes).
-- Extracted APK SHA-256: `4ad49d9f1d9e31a394f0aee5373d0d53be8391220e317d0907506e4e88981ca7`.
-- Source artifact: `18432365157` (1,278,992-byte ZIP; artifact digest `sha256:208a71ba2ad593b631a765a349df944358cd45793fc3392b1a0bd882d31e1d2e`).
-- Startup diagnostics artifact: `18432500208` (1,044,697-byte ZIP; artifact digest `sha256:41cf75a1e5b820712b6fd8e844addb2e601c5a2b847b2709c2b8ce8c7b6bc64d`).
-- Build #145 completed all 39 reported job steps successfully, including source validation, storage checks, native geometry/JNI regressions, APK compilation, ABI verification, offline emulator startup/lifecycle, ten resume cycles, memory-growth guard, deliberate WebView renderer termination, ADB recovery, and application relaunch.
-- Independent local checks on the downloaded source passed: 19 JavaScript bridge groups; touch selection; move-gizmo axis translation; plane-mode X/Z movement preserving height; touch rotation and uniform scaling; version-storage checks; atomic-autosave rollback/retry/backup-rotation/deduplication.
-- APK ZIP integrity passed locally; the extracted APK SHA-256 matches the value above.
-- Emulator memory report: 89,739 KB total PSS, 234,136 KB total RSS, zero swap. Startup logs report `Low-memory viewport: true`. The exported crash buffer contains no `FATAL EXCEPTION` or `Fatal signal` marker.
-- The x86_64 emulator uses the Three.js fallback (`GPU: unavailable` / native GPU skipped). This does **not** prove native Filament rendering or physical ARM32 operation. The deliberate WebView crash is followed by the logged renderer-termination callback and ADB recovery; it is a recovery test, not a normal startup crash.
-- Local native ASan/UBSan geometry tests passed 153 checks. A second local optimized native build exceeded this session's execution time limit; the complete GitHub Actions native stage passed.
+- APK artifact: `18434702342` (17,371,215-byte artifact ZIP; extracted APK 26,161,314 bytes).
+- Extracted APK SHA-256: `64f9ed9c24863b7c54994480e37eb89998408eac0b34f515f1d9c90c560e74be`.
+- Source artifact: `18435005185` (1,278,992-byte ZIP; artifact digest `sha256:c2d284866506d2c4ba3935082fac2ecb53d64cea8d7c477295a37ab221437a34`).
+- Startup diagnostics artifact: `18434806325` (795,279-byte ZIP; artifact digest `sha256:ab61509709937572fd683f4e3fdda69406024c3b701ea2e81d2c7aedc622951c`).
+- Build #146's build job completed successfully. Source validation, version/atomic-autosave checks, native geometry/JNI tests, APK compilation, ABI verification, offline emulator lifecycle, memory guard, renderer termination, ADB recovery, and relaunch all passed.
+- Independent local checks on the downloaded source passed all seven JavaScript test files: 19 bridge groups, touch selection, axis translation, plane movement, rotation/scale, version storage, and atomic autosave.
+- APK ZIP integrity passed locally; extracted APK SHA-256 matches the value above. Required `libbxcore.so`, `libfilament-jni.so`, and `libgltfio-jni.so` are present for `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
+- Emulator memory report: 90,234 KB total PSS, 234,680 KB total RSS, zero swap. Startup logs report `Low-memory viewport: true`. The exported crash buffer has no `FATAL EXCEPTION` or `Fatal signal` marker.
+- The x86_64 emulator screenshot shows the editor viewport, selected cube, scene collection, properties, timeline, and autosave recovery prompt. It reports `GPU: unavailable (Three.js)`; this does **not** prove native Filament rendering or physical ARM32 operation.
+- The deliberate WebView crash is followed by the logged renderer-termination callback and ADB recovery. This is an intentional recovery test, not a normal startup crash.
 
 ## Physical-device release gate
 
