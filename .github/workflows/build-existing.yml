@@ -135,6 +135,11 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 1536 -no-snapshot -wipe-data
           script: |
+            # The emulator-runner action may execute its script from its own
+            # workspace. Stage the already verified APK into that workspace
+            # before the smoke script resolves it.
+            mkdir -p "$GITHUB_WORKSPACE/apk-output"
+            cp "${{ github.workspace }}/apk-output/"*.apk "$GITHUB_WORKSPACE/apk-output/"
             bash "$GITHUB_WORKSPACE/ci/android-emulator-smoke.sh"
       - uses: actions/upload-artifact@v4
         if: always()
