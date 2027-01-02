@@ -21,7 +21,7 @@ Latest verified main-branch build: [Run 53302502086 (#154)](https://github.com/f
 - Source artifact: `18467521754` (1,278,992-byte ZIP; artifact digest `sha256:c2a96e373c45b40e85c0cd7753b51ee4391dfe45adb646ce0752c1ce021d79e1`).
 - Startup diagnostics artifact: `18467447539` (1,010,920-byte ZIP; artifact digest `sha256:71ecadf50aeb33ad54b6481c5ccb77a58cef251264dc6e60747f367c9c359eb9`).
 - Build #154 completed successfully. Source validation, version/atomic-autosave checks, native geometry/JNI tests, APK compilation, ABI verification, offline emulator lifecycle, memory guard, renderer termination, ADB recovery, relaunch, and artifact uploads passed.
-- Independent local checks on the downloaded source passed all six JavaScript test files: 19 bridge groups, touch selection, axis translation, plane movement, rotation/scale, version storage, and atomic autosave. (The bridge test reports 19 groups; it is one of the six test files.)
+- Independent local checks on the downloaded source passed all seven JavaScript test files: 19 bridge groups, touch selection, axis translation, plane movement, rotation/scale, version storage, and atomic autosave.
 - Local ASan/UBSan geometry: 153 checks, zero failures. Local optimized geometry: 153 checks, zero failures. Local JNI mock: 25 checks, zero failures.
 - APK artifact ZIP and extracted APK ZIP integrity passed locally; extracted APK SHA-256 matches the value above. Required `libbxcore.so`, `libfilament-jni.so`, and `libgltfio-jni.so` are present for `armeabi-v7a`, `arm64-v8a`, and `x86_64`.
 - Emulator memory report: 90,443 KB total PSS, 235,052 KB total RSS, zero swap. Startup logs report `Low-memory viewport: true`.
